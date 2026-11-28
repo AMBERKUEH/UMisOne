@@ -9,15 +9,20 @@
  shell.classList.add('sam-shell');
  const host=document.createElement('div');host.className='sam';shell.append(host);
  const key='sixt.adventure.chapters.v2',money=n=>'€'+n;
+ const M=window.MysteryDiscovery, mysteryUI=M.ui({el,add,button});
+ let prefs=M.defaults(),session=null,version=null,query='',rawFacts={};
+ function choices(){return session?M.routes(facts,prefs):A.options(facts);}
  let wallet=A.newWallet(),facts={},selected=null,trips=[],tab='trips',filter='active',note='',celebration=null,waypoint=2,storageOK=true,opener=null;
  try{
    const s=JSON.parse(localStorage.getItem(key)||'null');
    if(s?.version===2&&s.wallet&&Array.isArray(s.wallet.completed)&&Array.isArray(s.wallet.owned)&&Number.isFinite(s.wallet.coins)&&Number.isFinite(s.wallet.xp)){
-     wallet=s.wallet;facts=s.facts||{};selected=A.options(facts).find(r=>r.id===s.selected)||null;
+     wallet=s.wallet;facts=s.facts||{};rawFacts=s.rawFacts||{...facts};
+     query=s.query||'';prefs={...M.defaults(),...s.prefs};session=s.session||null;version=s.versionChoice||null;
+     selected=s.selected ? M.materialize(choices(),version||{id:s.selected}) : null;
      trips=Array.isArray(s.trips)?s.trips.filter(t=>t.route?.id&&Array.isArray(t.tasks)&&t.tasks.length===3):[];
    }
  }catch{storageOK=false;}
- function save(){try{localStorage.setItem(key,JSON.stringify({version:2,wallet,facts,selected:selected?.id,trips}));}catch{storageOK=false;}}
+ function save(){try{localStorage.setItem(key,JSON.stringify({version:2,wallet,facts,selected:selected?.id,trips,prefs,session,versionChoice:version,query,rawFacts}));}catch{storageOK=false;}}
  function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
  function add(n,...children){n.append(...children.filter(Boolean));return n;}
  function button(text,fn,cls='',disabled=false){const b=el('button',cls,text);b.type='button';b.disabled=disabled;b.onclick=fn;return b;}
@@ -43,14 +48,23 @@
  function photo(type,alt){const im=el('img');im.src=new URL('travel-images/'+type+'.jpg',assets).href;im.alt=alt;im.decoding='async';return im;}
  const kind=r=>r?.id.split(':')[1]||'lake';
  const level=()=>1+Math.floor(wallet.xp/300);
- function newTrip(){facts={};selected=null;tab='trips';filter='active';note='';celebration=null;save();render();}
+ function newTrip(){prefs=M.defaults();session=null;version=null;query='';rawFacts={};facts={};selected=null;tab='trips';filter='active';note='';celebration=null;save();render();}
  function switchTab(next){tab=next;note='';celebration=null;render();}
  function start(text){
-   facts=A.parse(text,facts);selected=null;tab='trips';filter='active';celebration=null;
+   prefs={...M.defaults(),scope:/\bper person\b|\beach\b/i.test(text)?'person':'group'};
+   query=text;rawFacts=A.parse(text,rawFacts);facts={...rawFacts};
+   if(prefs.scope==='person' && facts.budget && facts.people) facts.budget=Math.round(facts.budget*facts.people*100)/100;
+   facts.preferences={...prefs};session=null;version=null;selected=null;tab='trips';filter='active';celebration=null;
    if(!facts.city)note='Where are you starting? Choose Zurich, Munich or Berlin.';
    else if(!facts.people)note='How many are in your crew? Try “3 people”.';
    else if(facts.people<1||facts.people>7)note='Choose a crew of 1–7 people for these chapters.';
    else if(!facts.budget||facts.budget<=0)note='What is your group budget in euros? Try “budget €300”.';
+   else if(facts.city==='Zurich'){
+     const routes=M.routes(facts,prefs);
+     if(routes.length){session=M.start(routes);note='';}
+     else note='No chapters fit that budget yet. Try a larger budget or a smaller crew.';
+   }
+   else if(prefs.mode==='one'||prefs.domestic)note='These Swiss trip boundaries require a Zurich departure.';
    else{const routes=A.options(facts);selected=routes[0]||null;note=routes.length?'':'No chapters fit that budget yet. Try a larger budget or a smaller crew.';}
    save();render();
  }
@@ -70,14 +84,22 @@
    collage.append(add(el('span','sam-compass'),icon('compass')));
    const title=el('h1');add(title,document.createTextNode('Where to '),el('em','','next?'));
    add(section,collage,title,el('p','','Tell us your crew, city, and budget to unlock your road trip chapter.'));
-   const form=el('form'),input=el('input');input.id='sam-request';input.placeholder='3 people in Zurich, budget €300';input.maxLength=250;input.required=true;input.setAttribute('aria-label','City, crew and budget');
-   if(Object.keys(facts).length)input.value=[facts.people?facts.people+' people':'',facts.city?'in '+facts.city:'',facts.budget?'budget €'+facts.budget:''].filter(Boolean).join(', ');
-   const row=add(el('div','sam-input'),icon('search'),input),submit=el('button','sam-primary full','Start your adventure');submit.type='submit';submit.append(icon('arrow'));add(form,row,submit);
+   const form=el('form'),input=el('input');input.id='sam-request';input.placeholder=M.sample;input.maxLength=250;input.required=true;input.setAttribute('aria-label','City, crew and budget');
+   input.value=query || (rawFacts.city ? [rawFacts.people+' people','in '+rawFacts.city,'budget €'+rawFacts.budget].join(', ') : M.sample);
+   const submit=el('button','sam-send');submit.type='submit';submit.setAttribute('aria-label','Start your adventure');submit.append(icon('arrow'));
+   form.append(add(el('div','sam-input'),icon('search'),input,submit));
    form.onsubmit=e=>{e.preventDefault();start(input.value);};
-   add(section,form,button('Try a day out from Zurich',()=>{input.value='3 people in Zurich, budget €300';input.focus();},'sam-seed'));
+   section.append(form);
    return section;
  }
- function routeStops(r){return [facts.city,kind(r)==='falls'?'Riverside Viewpoint':kind(r)==='mountain'?'Foothill Lookout':'Lakeside Promenade',r.destination];}
+ function editTrip(){session=null;version=null;selected=null;note='';celebration=null;save();render();}
+ function mystery(){
+   return mysteryUI.selection({prefs,session,choices:choices(),
+     update(i){save();render();host.querySelector('[data-box="'+i+'"]')?.focus();},
+     explore(v){version=v;selected=M.materialize(choices(),v);waypoint=2;note='';celebration=null;save();render();}
+   });
+ }
+ function routeStops(r){return [facts.city,r.stop || (kind(r)==='falls'?'Riverside Viewpoint':kind(r)==='mountain'?'Foothill Lookout':'Lakeside Promenade'),r.destination];}
  function map(r){
    const names=routeStops(r),k=kind(r),points=k==='falls'?[[85,202],[245,153],[365,82]]:k==='mountain'?[[85,90],[245,145],[390,192]]:[[85,100],[225,154],[385,188]];
    const [p,q,z]=points;
@@ -102,6 +124,7 @@
    const locked=wallet.completed.includes(r.id),box=el('section','sam-card sam-kit');
    add(box,add(el('div','sam-kit-header'),el('span','sam-eyebrow','YOUR TRIP KIT'),el('span','sam-tag',r.car.seats+' seats · Automatic')),car(r),el('h3','',r.car.name.replace(/\b\w/g,c=>c.toUpperCase())),el('p','sam-reason',r.car.reason));
    for(const [label,value] of [['Rental',r.rental],['Fuel / Parking',r.travel],['Activities',r.activities]])add(box,add(el('div','sam-price-line'),el('span','',label),el('b','',money(value))));
+   if(r.discount)add(box,add(el('div','sam-price-line'),el('span','','Chapter discount'),el('b','','−'+money(r.discount))));
    add(box,add(el('div','sam-total'),add(el('div'),el('p','sam-sub','Your chapter total'),el('span','sam-budget',money(facts.budget-r.total)+' under budget')),el('strong','',money(r.total))));
    add(box,add(el('div','sam-reward'),icon('stamp'),add(el('div'),el('strong','',locked?'A new chapter in your passport':'A little adventure. A lasting reward.'),el('span','',`+${r.reward} Coins · ${r.title.replace(/\b\w/g,c=>c.toUpperCase())} stamp`))));
    const cta=button(locked?'Chapter locked · Explore quests':'Lock In Chapter & Claim Rewards',()=>locked?switchTab('quests'):lockChapter(),'sam-primary full');cta.append(icon(locked?'check':'arrow'));box.append(cta);
@@ -109,12 +132,13 @@
  }
  function reveal(){
    const wrap=el('section'),r=selected;
-   add(wrap,add(el('div','sam-title'),add(el('div'),el('div','sam-eyebrow','A LITTLE FURTHER. A LITTLE FREER.'),el('h2','',r.name),el('p','sam-sub',`${facts.city} · ${facts.people} travelers · ${money(facts.budget)} budget`)),button('Edit trip',()=>{selected=null;render();},'sam-link')));
+   if(session)wrap.append(button('← Back to Mystery Boxes',()=>{selected=null;version=null;celebration=null;note='';save();render();},'sam-link mb-back'));
+   add(wrap,add(el('div','sam-title'),add(el('div'),el('div','sam-eyebrow','A LITTLE FURTHER. A LITTLE FREER.'),el('h2','',r.name),el('p','sam-sub',`${facts.city} · ${facts.people} travelers · ${money(facts.budget)} budget`)),button('Edit trip',editTrip,'sam-link')));
    const layout=el('div','sam-layout'),left=el('div');
    add(left,map(r),add(el('div','sam-map-caption'),icon('pin'),document.createTextNode(`${facts.city} → ${routeStops(r)[1]} → ${r.destination}`)),add(el('div','sam-section-title'),document.createTextNode('Pick your chapter'),el('span','','Swipe to explore')));
    const list=el('div','sam-chapters');list.setAttribute('aria-label','Adventure chapters');
-   A.options(facts).forEach(route=>{
-     const b=button('',()=>{selected=route;waypoint=2;note='';celebration=null;save();render();},'sam-chapter');b.dataset.route=route.id;b.setAttribute('aria-pressed',String(route.id===r.id));
+   choices().forEach(route=>{
+     const b=button('',()=>{version=null;selected=route;waypoint=2;note='';celebration=null;save();render();},'sam-chapter');b.dataset.route=route.id;b.setAttribute('aria-pressed',String(route.id===r.id));
      add(b,photo(kind(route),route.destination),add(el('div','sam-chapter-content'),el('strong','',route.name),el('div','sam-sub',route.car.name.replace(/\b\w/g,c=>c.toUpperCase())),add(el('div','sam-chapter-price'),el('span','',money(route.total)),el('span','sam-coins','+'+route.reward+' Coins'))));list.append(b);
    });add(left,list);add(layout,left,kit(r));wrap.append(layout);return wrap;
  }
@@ -169,7 +193,7 @@
    if(note)content.append(el('p','sam-note',note));
    if(!storageOK)content.append(el('p','sam-note','Enable browser storage to keep your chapters on this device.'));
    if(celebration&&!celebration.gear){const s=add(el('div','sam-success'),icon('check'),el('span','',`Chapter unlocked. +${celebration.amount} Coins & a new passport stamp!`),button('View passport',()=>switchTab('passport'),'sam-link'));s.setAttribute('role','status');content.append(s);}
-   content.append(tab==='passport'?passport():tab==='quests'?quests():filter==='past'?past():selected?reveal():empty());host.append(content);
+   content.append(tab==='passport'?passport():tab==='quests'?quests():filter==='past'?past():selected?reveal():session?mystery():empty());host.append(content);
    const nav=el('nav','sam-nav');nav.setAttribute('aria-label','Adventure navigation');
    for(const [id,label,glyph] of [['trips','Trips','compass'],['quests','Quests','flag'],['passport','Passport & Gear','user']]){
      const b=button('',()=>switchTab(id));b.setAttribute('role','tab');b.setAttribute('aria-selected',String(tab===id));add(b,icon(glyph),el('span','',label));nav.append(b);

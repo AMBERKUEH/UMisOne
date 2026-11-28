@@ -4,3 +4,28 @@
 @media(min-width:760px){.sam-hero{padding-top:5px}.sam-hero .sam-collage{height:250px;margin-bottom:20px}.sam-hero .sam-photo{height:210px;width:165px}.sam-passport-layout{display:grid;grid-template-columns:.85fr 1.15fr;gap:24px}.sam-hero h1{font-size:49px}.sam-hero p{margin:12px auto 20px}}
 @media(max-width:600px){#ai-booking-modal{padding:0!important}#ai-booking-modal .sam-shell{height:100dvh;max-height:100dvh;width:100%;border-radius:0}.sam-top{padding:18px 16px 10px;gap:5px}.sam-segment button{padding:7px 13px;font-size:11px}.sam-actions{gap:6px}.sam-pill{padding-right:8px;font-size:10px;gap:4px}.sam-round{width:32px;height:32px}.sam-close{width:26px;height:26px}.sam-close .icon{width:14px}.sam-mini-avatar{height:29px;width:29px}.sam-scroll{padding:8px 20px 25px}.sam-brand{margin-bottom:20px}.sam-eyebrow{font-size:8px;letter-spacing:1.5px}.sam-hero{padding:0}.sam-collage{height:256px;margin:16px auto 26px;width:300px}.sam-photo{width:150px;height:206px;left:calc(50% - 75px);border-radius:20px}.sam-photo:nth-child(1){transform:translate(-63px,3px) rotate(-14deg)}.sam-photo:nth-child(2){transform:translate(64px,-3px) rotate(13deg)}.sam-photo:nth-child(3){transform:translate(0,27px) rotate(-4deg)}.sam-compass{right:10px;top:4px;width:52px;height:52px}.sam-hero h1{font-size:41px}.sam-hero p{font-size:13px;max-width:300px;margin:13px auto 24px}.sam-layout{display:block}.sam-title h2{font-size:25px}.sam-map svg{height:250px}.sam-kit{margin-top:8px;padding:19px}.sam-nav-wrap{padding:8px 16px max(16px,env(safe-area-inset-bottom))}.sam-nav button{font-size:10px;gap:5px;padding:13px 7px}.sam-nav .icon{width:17px}.sam-chapter{flex-basis:177px}.sam-profile{padding:22px}.sam-passport-grid{gap:8px}.sam-passport-grid .sam-stamp{font-size:7px}.sam-passport-grid .sam-stamp strong{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.sam *{animation:none!important;transition:none!important}.sam-route-path{stroke-dashoffset:0}}
+
+/* Zurich discovery inside the Adventure Match dialog */
+.sam .mb-chip{background:white;border:1px solid #d9dce0;border-radius:18px;padding:7px 11px;margin:2px;font-size:12px;line-height:1.4}
+.mb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px;margin:16px 0 24px}
+.mb-card,.mb-compare{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:17px;min-width:0}
+.mb-card h3,.mb-page h3{font-size:20px;line-height:1.2}
+.mb-card .sam-primary{margin-top:auto;font-size:13px}
+.mb-feedback{display:grid;gap:4px;font-size:13px}
+.mb-back{margin:6px 0 10px}
+.mb-art{position:relative;height:110px;overflow:hidden;border-radius:15px;background:radial-gradient(ellipse at 50% 75%,#ffe0c7,#faf7f3 75%)}
+.mb-art i,.mb-seal{position:absolute;left:50%;display:block}
+.mb-shadow{width:98px;height:10px;top:88px;transform:translateX(-50%);background:#71574740;filter:blur(4px);border-radius:50%}
+.mb-crate,.mb-lid{clip-path:polygon(0 15%,62% 0,100% 12%,100% 84%,38% 100%,0 82%);background:linear-gradient(102deg,#fff 0 21%,#ff711e 21% 32%,#f4f2ee 32% 47%,#cac8c4 47% 68%,#dd5100 68% 80%,#dedbd5 80%)}
+.mb-crate{width:87px;height:64px;top:32px;transform:translateX(-50%)}
+.mb-lid{width:94px;height:36px;top:24px;transform:translateX(-50%);background:linear-gradient(105deg,#ff923c 38%,#ff6200 39% 66%,#cb4500 67%)}
+.mb-seal{top:53px;margin-left:-20px;font-size:18px;font-weight:900;transform:rotate(9deg);color:#692d0a}
+.mb-art.open .mb-lid{transform:translate(-55%,-14px) rotate(-10deg);animation:mb-lift .35s ease-out}
+.mb-page{animation:mb-arrive .22s ease-out}
+@keyframes mb-lift{from{transform:translateX(-50%)}}
+@keyframes mb-arrive{from{opacity:.6;transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){.mb-page,.mb-art.open .mb-lid{animation:none}}
+
+.sam .sam-input .sam-send{display:grid;place-items:center;flex:0 0 36px;height:36px;background:#ff5f00;color:white;border:0;border-radius:50%;padding:0}
+.sam .sam-input input{min-width:0;flex:1}
+.sam-input .sam-send .icon{color:inherit}

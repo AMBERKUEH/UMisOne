@@ -36,7 +36,9 @@
     return cities[f.city].routes.map(r=>{
       const [key,name,destination,title,icon,km,base,travel,activity,reward,story,car,reason,tasks,points]=r;
       const rental=base+(f.people>5?70:0),activities=activity*f.people;
-      return {id:f.city+':'+key,name,destination,title,icon,km,rental,travel,activities,total:rental+travel+activities,reward,story,
+      const subtotal=rental+travel+activities;
+      const discount=f.city==='Zurich' && key==='falls' ? subtotal-20 : 0;
+      return {id:f.city+':'+key,name,destination,title,icon,km,rental,travel,activities,discount,total:subtotal-discount,reward,story,
         car:{name:f.people>5?'7-seat people carrier':car,seats:f.people>5?7:5,reason:f.people>5?'Your group needs seven seats; a five-seat car would not fit.':reason},tasks,points};
     }).filter(r=>r.total<=f.budget).sort((a,b)=>a.total-b.total);
   }

@@ -15,9 +15,10 @@ test('only affordable routes with enough seats are returned; totals reconcile',(
   for(const city of ['Zurich','Munich','Berlin'])for(const people of [3,7]){
     const rows=A.options({city,people,budget:300});
     assert.ok(rows.length);
-    for(const r of rows){assert.ok(r.car.seats>=people);assert.ok(r.total<=300);assert.equal(r.total,r.rental+r.travel+r.activities);}
+    for(const r of rows){assert.ok(r.car.seats>=people);assert.ok(r.total<=300);assert.equal(r.total,r.rental+r.travel+r.activities-r.discount);}
   }
-  assert.equal(A.options({city:'Zurich',people:3,budget:20}).length,0);
+  assert.deepEqual(A.options({city:'Zurich',people:3,budget:20}).map(r=>r.id),['Zurich:falls']);
+  assert.equal(A.options({city:'Zurich',people:3,budget:19}).length,0);
   assert.equal(A.options({city:'Paris',people:3,budget:300}).length,0);
 });
 test('confirmation and completed tasks are required; rewards cannot be farmed',()=>{
@@ -32,8 +33,9 @@ test('confirmation and completed tasks are required; rewards cannot be farmed',(
   assert.throws(()=>A.purchase(wallet,'pack'));
 });
 test('chapter lock credits once and gear spending does not reduce level progress',()=>{
-  const w=A.newWallet(),r=A.options({city:'Zurich',people:3,budget:300})[1];
-  assert.equal(r.total,204);
+  const w=A.newWallet(),r=A.options({city:'Zurich',people:3,budget:300}).find(r=>r.id==='Zurich:falls');
+  assert.equal(r.total,20);
+  assert.equal(r.discount,184);
   assert.equal(A.lock(w,r),true);assert.equal(w.coins,190);assert.equal(w.xp,190);
   assert.equal(A.lock(w,r),false);assert.equal(w.coins,190);
   A.purchase(w,'visor');assert.equal(w.coins,70);assert.equal(w.xp,190);
