@@ -1,0 +1,46 @@
+SIXT Adventure Match
+
+ENTRY POINT
+Open http://127.0.0.1:8000/ and click the existing AI Book button.
+Use Ctrl+F5 once to refresh cached assets. No new HTML page is required.
+
+FILES
+web/original.html: existing page, loads the engine and match script.
+web/adventure-engine.js: scenario selection, budget calculations, rewards, gear.
+web/adventure-match.js: modal views and persisted chapter state.
+web/adventure-match.css: styles scoped to the Adventure Match modal.
+web/travel-images/: locally stored, resized travel photographs.
+
+FLOW
+Try “3 people in Zurich, budget €300”.
+Switch between the three chapter cards. The route, stops, car and total change.
+Waterfall Quest: €204, €96 remaining, +190 coins.
+Lock In Chapter & Claim Rewards credits coins once, adds XP and a passport stamp.
+Open Passport & Gear, unlock Explorer Visor for 120 coins: balance becomes 70.
+The visor appears on the header avatar and passport avatar immediately.
+Quests tracks individual journey stops. Past shows collected chapters.
+New trip clears planning fields but keeps collected chapters and gear.
+Browser storage key: sixt.adventure.chapters.v2.
+
+IMPLEMENTATION STATUS
+This is the requested client-side presentation prototype. There are no real LLM,
+MCP, reservation, payment, location-verification or live-inventory calls in this
+modal. Pricing and routes remain curated scenarios. Currency is EUR throughout.
+Locking a chapter changes local app state only, not an actual rental booking.
+Other existing app pages retain their existing backend behavior.
+Rewards are independent of the server account ledger and not production secure.
+Supported starting cities: Zurich, Munich and Berlin; group sizes 1–7.
+The SVG map is a stylized route presentation, not turn-by-turn navigation.
+
+IMAGE LICENSES
+Photographs resized proportionally and displayed with CSS crops. Source licenses
+apply to the images. In-app Photography credits appear under Passport & Gear.
+Lake Zurich: Eluveitie, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Lake_Zurich,_Switzerland.JPG
+Furka Pass: Eric T Gunther, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Furka_Pass_Switzerland.JPG
+Rhine Falls: Einaz80, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Rhine_Falls_Rheinfall.jpg
+
+TEST
+node --test tests/adventure-demo.test.cjs

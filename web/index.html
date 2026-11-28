@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ff6500"><title>SIXT World | Trip planner</title>
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/explorer.css">
+<link rel="stylesheet" href="/assets/social.css">
+<script type="module" src="/assets/app.js"></script>
+</head><body>
+<header class="top"><a href="#explorer" class="brand" aria-label="SIXT World home">SIXT<span>WORLD</span></a>
+<nav id="navigation" aria-label="Main navigation" hidden>
+<a href="#explorer">Explorer</a><a href="#rentals">Rentals</a><a href="#community">Plaza</a><a href="#rewards">Rewards</a><a href="#avatar">Avatar</a>
+</nav><button id="logout" class="quiet" hidden>Sign out</button></header>
+<main id="main" tabindex="-1"></main>
+<template id="auth">
+<section class="entry">
+<div class="cover"><div class="orb" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b><b></b></div>
+<div class="cover-copy"><h1>Where to<br>next<span>?</span></h1><p>Explore the globe and plan a drive around your group.</p></div></div>
+<div class="auth-form"><h2 id="auth-heading">Sign in</h2><p class="muted" id="auth-note">Sign in to your traveler account to plan a trip.</p>
+<form id="account" aria-labelledby="auth-heading">
+<label>Email address<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+<p class="error" role="alert" id="auth-error"></p>
+<button class="primary" id="submit-account">Sign in</button></form>
+<button id="switch-auth" class="text-button">Create a traveler account</button>
+</div></section></template>
+<noscript>Enable JavaScript to use the trip planner.</noscript>
+</body></html>

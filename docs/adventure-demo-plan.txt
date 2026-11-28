@@ -1,0 +1,16 @@
+Adventure Match — current scope supersedes the earlier standalone prototype
+
+Use only the existing homepage AI Book modal. The standalone HTML was removed.
+The user now requests a consumer travel app treatment, with presentation copy
+free of prototype disclaimers. Implementation limitations remain in the developer
+handoff ADVENTURE-MATCH.txt. No real booking or external integration is implied.
+
+1. Write Node tests for incremental intent extraction, feasible route filtering,
+   capacity, coherent totals, confirmation gates and single reward credit.
+2. Implement a deterministic scenario engine for Zurich, Munich and Berlin day trips.
+3. Render editorial photo hero, Active/Past segment, avatar coin pill, animated
+   route map, swipeable chapters and trip kit with transparent price breakdown.
+4. Explicit chapter lock credits rewards once immediately, adds XP and passport
+   stamp. Gear purchase equips both avatar renderings. Quests tracks stops separately.
+5. Verify the journey in a browser, including reload, no-budget and unsupported-city
+   cases. Verify the original homepage integration and 390px mobile viewport.

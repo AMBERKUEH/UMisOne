@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIXT WORLD 2030 — Burn the Funnel | 3D Fleet &amp; Plaza</title>
+  <script>if(location.protocol==='file:'){location.replace('http://localhost:8000/');}else{document.documentElement.style.visibility='hidden';}</script><script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    :root {
+      --bg-app: #fff7ed;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --glass-bg: rgba(255, 255, 255, 0.92);
+      --glass-solid: #ffffff;
+      --glass-border: rgba(255, 95, 0, 0.16);
+      --card-bg: #ffffff;
+      --card-border: #fed7aa;
+      --bubble-bg: rgba(255, 255, 255, 0.96);
+    }
+
+    body.dark-theme {
+      --bg-app: #07090f;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --glass-bg: rgba(15, 23, 42, 0.88);
+      --glass-solid: #0f172a;
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --card-bg: rgba(30, 41, 59, 0.72);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --bubble-bg: rgba(15, 23, 42, 0.94);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      overflow-x: hidden;
+      user-select: none;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .glass-solid {
+      background: var(--glass-solid);
+      border: 1px solid var(--glass-border);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .theme-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+    }
+
+    .glow-orange {
+      box-shadow: 0 10px 28px -6px rgba(255, 95, 0, 0.35);
+    }
+
+    /* 3D Globe Speech Bubbles */
+    .avatar-speech-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: var(--bubble-bg);
+      border: 1.5px solid rgba(255, 95, 0, 0.45);
+      border-radius: 14px;
+      padding: 6px 11px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-main);
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      max-width: 195px;
+      z-index: 15;
+      transition: opacity 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+    }
+    .avatar-speech-bubble:hover {
+      border-color: #FF5F00;
+      transform: translate(-50%, -105%) scale(1.03);
+      z-index: 25;
+    }
+    .avatar-speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 6px 6px 0;
+      border-style: solid;
+      border-color: rgba(255, 95, 0, 0.55) transparent transparent transparent;
+    }
+
+    /* 3D Plaza Driver Speech Bubbles */
+    .plaza-speech-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: var(--bubble-bg);
+      border: 2px solid rgba(255, 95, 0, 0.5);
+      border-radius: 16px;
+      padding: 8px 12px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--text-main);
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+      max-width: 210px;
+      z-index: 24;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .plaza-speech-bubble:hover,
+    .plaza-speech-bubble.active-driver {
+      border-color: #FF5F00;
+      box-shadow: 0 14px 32px rgba(255, 95, 0, 0.32);
+      transform: translate(-50%, -108%) scale(1.05);
+      z-index: 30;
+    }
+    .plaza-speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 7px 7px 0;
+      border-style: solid;
+      border-color: #FF5F00 transparent transparent transparent;
+    }
+
+    @keyframes popBounce {
+      0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+      70% { transform: scale(1.02) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-bounce-in {
+      animation: popBounce 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    #bottom-fleet-dock {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    #bottom-fleet-dock.dock-hidden {
+      transform: translateY(115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(148, 163, 184, 0.1); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 95, 0, 0.45); border-radius: 99px; }
+
+    canvas { display: block; outline: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 glass border-b border-orange-200/60 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <!-- Brand -->
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-[#FF5F00] flex items-center justify-center font-black text-white text-lg tracking-tighter shadow-lg glow-orange">
+        S
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-black tracking-tight text-sm sm:text-base">SIXT <span class="text-[#FF5F00]">HEX GLOBE</span></span>
+          <span class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#FF5F00]/10 text-[#FF5F00] border border-[#FF5F00]/30">BURN THE FUNNEL</span>
+        </div>
+        <p class="text-[11px] opacity-65 hidden sm:block">10 SIXT Fleet Islands • 3D World &amp; Cozy Island Plaza</p>
+      </div>
+    </div>
+
+    <!-- Primary Mode Switcher -->
+    <nav class="flex items-center gap-1 bg-slate-500/10 p-1 rounded-2xl border border-slate-400/20 order-3 lg:order-2 w-full lg:w-auto justify-center">
+      <button onclick="switchMode('explorer')" id="tab-explorer" class="mode-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-[#FF5F00] text-white shadow">
+        🌐 3D World
+      </button>
+      <button onclick="switchMode('rewards')" id="tab-rewards" class="mode-tab px-3.5 py-1.5 rounded-xl text-xs font-bold opacity-80 hover:opacity-100 transition-all flex items-center gap-1.5">
+        🎟️ Trips &amp; Rewards
+        <span id="trips-nav-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-[#FF5F00]/15 text-[#FF5F00] font-black">1</span>
+      </button>
+      <button onclick="switchMode('avatar')" id="tab-avatar" class="mode-tab px-3.5 py-1.5 rounded-xl text-xs font-bold opacity-80 hover:opacity-100 transition-all flex items-center gap-1">
+        👤 Avatar
+        <span id="nav-avatar-badge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#FF5F00]/15 text-[#FF5F00] font-bold">MunichDrifter</span>
+      </button>
+    </nav>
+
+    <!-- Right: Bright / Dark Toggle, AI Express Book & Player Pill -->
+    <div class="flex items-center gap-2 order-2 lg:order-3">
+      <button id="btn-theme-toggle" onclick="toggleWorldTheme()" class="px-3 py-1.5 rounded-xl bg-white/90 hover:border-[#FF5F00] border border-orange-200 text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm text-slate-800">
+        <span id="theme-toggle-icon">☀️</span>
+        <span id="theme-toggle-label">Bright</span>
+      </button>
+
+      <button onclick="openAiBookingModal()" class="px-3 py-1.5 rounded-xl bg-[#FF5F00] hover:bg-[#E05300] text-white font-black text-xs shadow-lg glow-orange transition-all active:scale-95 flex items-center gap-1.5">
+        <span>⚡</span>
+        <span>AI Book</span>
+      </button>
+
+      <button onclick="switchMode('avatar')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/90 hover:border-[#FF5F00] border border-orange-200 transition shadow-sm text-slate-800">
+        <span id="header-avatar-dot" class="w-3.5 h-3.5 rounded-full bg-[#FF5F00] inline-block"></span>
+        <span id="header-avatar-name" class="text-xs font-bold hidden sm:inline">MunichDrifter</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 flex flex-col relative">
+
+    <!-- ==================== VIEW 1: 3D WORLD & 3D ISLAND PLAZA ==================== -->
+    <section id="view-explorer" class="flex-1 flex flex-col relative min-h-[calc(100vh-64px)]">
+
+      <!-- 3D Globe Canvas -->
+      <div id="world-canvas-container" class="relative flex-1 w-full min-h-[580px] overflow-hidden">
+        <!-- Floating 3D Globe Speech Bubbles -->
+        <div id="avatar-bubbles-layer" class="absolute inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+        <!-- Top Speech & Photo Post Bar -->
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xl">
+          <div class="glass rounded-full px-3.5 py-1.5 flex items-center gap-2 shadow-xl border border-orange-200/80">
+            <span class="text-xs font-extrabold text-[#FF5F00] whitespace-nowrap">💬 Tip:</span>
+            <input id="avatar-chat-input" type="text" maxlength="90" placeholder="Share a quick car tip above your avatar..." class="bg-transparent text-xs flex-1 focus:outline-none placeholder-slate-400" onkeydown="if(event.key==='Enter') postAvatarBubble()" />
+            <button onclick="postAvatarBubble()" class="px-3 py-1 rounded-full bg-[#FF5F00] hover:bg-[#E05300] text-white text-xs font-extrabold transition shrink-0 shadow">Speak</button>
+            <button onclick="openPhotoPostModal()" class="px-3 py-1 rounded-full bg-orange-50 hover:bg-orange-100 text-[#FF5F00] text-xs font-extrabold border border-orange-200 transition shrink-0 flex items-center gap-1">
+              <span>📸</span><span class="hidden sm:inline">Post Photo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== 3D COZY ISLAND PLAZA (INSIDE SELECTED ISLAND) ==================== -->
+        <div id="island-plaza-view" class="hidden absolute inset-0 z-20 flex flex-col">
+          <!-- Top Plaza HUD -->
+          <div class="absolute top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="flex items-center gap-2 pointer-events-auto">
+              <button onclick="exitIslandPlaza3D()" class="px-3.5 py-2 rounded-2xl glass-solid hover:border-[#FF5F00] text-xs font-extrabold shadow-lg flex items-center gap-1.5 transition active:scale-95">
+                <span>🌐</span>
+                <span>Back to 3D Globe</span>
+              </button>
+              <div class="glass-solid rounded-2xl px-3.5 py-1.5 shadow-lg">
+                <div class="flex items-center gap-1.5">
+                  <span id="plaza-island-icon" class="text-base">🚙</span>
+                  <span id="plaza-island-name" class="text-xs sm:text-sm font-black">SUV &amp; 4×4 Plaza</span>
+                  <span id="plaza-island-code" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF5F00]/15 text-[#FF5F00]">SIXT XFAR</span>
+                </div>
+                <p id="plaza-island-sub" class="text-[10px] opacity-70">Click ground to walk • WASD / Space Jump • Click drivers to read comments</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pointer-events-auto">
+              <button onclick="openCarInspectModal()" class="px-3.5 py-2 rounded-2xl glass-solid hover:border-[#FF5F00] text-xs font-extrabold shadow-lg flex items-center gap-1.5 transition">
+                <span>🔍</span>
+                <span>3D Car &amp; Photo</span>
+              </button>
+              <button onclick="openPhotoPostModal()" class="px-3.5 py-2 rounded-2xl glass-solid hover:border-[#FF5F00] text-xs font-extrabold shadow-lg flex items-center gap-1.5 transition">
+                <span>📸</span>
+                <span class="hidden sm:inline">Post Photo</span>
+              </button>
+              <button onclick="jumpPlazaAvatar()" class="px-3.5 py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-lg transition active:scale-95">
+                🦘 Jump
+              </button>
+              <button onclick="bookActiveIslandCar()" class="px-4 py-2 rounded-2xl bg-[#FF5F00] hover:bg-[#E05300] text-white text-xs font-black shadow-lg glow-orange transition active:scale-95">
+                ⚡ Instant Book
+              </button>
+            </div>
+          </div>
+
+          <!-- 3D Plaza Canvas -->
+          <div id="island-3d-container" class="w-full h-full flex-1 cursor-pointer"></div>
+
+          <!-- Floating 3D Plaza Driver Speech Bubbles -->
+          <div id="plaza-bubbles-layer" class="absolute inset-0 pointer-events-none z-25 overflow-hidden"></div>
+
+          <!-- Interactive Driver Comment Drawer (Slides in when clicking another driver or bubble) -->
+          <div id="plaza-comment-drawer" class="hidden absolute right-4 top-20 z-30 w-[92%] max-w-sm glass-solid rounded-3xl p-4 shadow-2xl border-2 border-[#FF5F00]/50 animate-bounce-in">
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2.5">
+                <div id="pcd-avatar-badge" class="w-10 h-10 rounded-2xl bg-[#FF5F00] text-white flex items-center justify-center font-black text-sm shadow">
+                  S
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span id="pcd-driver-name" class="text-sm font-black">Driver</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 font-bold">✓ Verified SIXT Trip</span>
+                  </div>
+                  <p id="pcd-car-label" class="text-[11px] font-bold text-[#FF5F00]">BMW X5 xDrive40d</p>
+                </div>
+              </div>
+              <button onclick="closePlazaCommentCard()" class="w-7 h-7 rounded-full bg-slate-500/15 hover:bg-slate-500/25 flex items-center justify-center text-xs font-bold">✕</button>
+            </div>
+
+            <div class="rounded-2xl bg-orange-50/70 p-3 border border-orange-200/70 mb-3">
+              <p id="pcd-quote" class="text-xs leading-relaxed font-medium">"Comment goes here..."</p>
+              <div id="pcd-photo-wrap" class="hidden mt-2.5 rounded-xl overflow-hidden border border-orange-200">
+                <img id="pcd-photo" src="" alt="Trip photo" class="w-full h-32 object-cover" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <button onclick="upvoteActiveDriverComment()" id="pcd-like-btn" class="px-3 py-1.5 rounded-xl bg-slate-500/10 hover:bg-rose-500/15 text-xs font-extrabold transition flex items-center gap-1">
+                <span>❤️</span>
+                <span id="pcd-likes-count">12</span>
+              </button>
+              <button onclick="matchActiveDriverTrip()" class="flex-1 py-2 px-3 rounded-xl bg-[#FF5F00] hover:bg-[#E05300] text-white text-xs font-black shadow transition">
+                ⚡ Match This Trip
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Plaza Proximity Action Pill -->
+          <div id="plaza-bottom-bar" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 glass-solid rounded-full px-4 py-2 shadow-xl border border-[#FF5F00]/40">
+            <span id="plaza-proximity-icon" class="text-sm">🧭</span>
+            <span id="plaza-proximity-text" class="text-xs font-bold">Click any driver avatar or speech bubble to view their review</span>
+            <button id="plaza-proximity-btn" onclick="triggerPlazaProximityAction()" class="px-3 py-1 rounded-full bg-[#FF5F00] hover:bg-[#E05300] text-white text-xs font-black transition">
+              Inspect Car
+            </button>
+          </div>
+        </div>
+
+        <!-- Simple Arrow Toggle for Bottom Fleet Dock -->
+        <button id="btn-toggle-dock" onclick="toggleFleetDock()" title="Toggle Fleet Bar" class="fixed bottom-4 right-4 z-30 w-9 h-9 rounded-full glass-solid hover:border-[#FF5F00] border border-orange-200 shadow-lg flex items-center justify-center text-sm font-black transition active:scale-95 text-slate-800">
+          <span id="dock-toggle-arrow">⌄</span>
+        </button>
+
+        <!-- Bottom Collapsible Fleet & Rewards Dock -->
+        <div id="bottom-fleet-dock" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-6xl">
+          <div class="glass rounded-2xl p-2.5 sm:p-3 shadow-2xl border border-orange-200/80">
+            <!-- Unlocked Rewards Strip -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-orange-200/50">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold text-[#FF5F00] uppercase tracking-wider">🎁 Unlocked Discounts:</span>
+                <span id="badge-insurance" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-500/10 opacity-75 border border-slate-400/20 font-semibold">
+                  🔒 Free Travel Insurance (1 trip left)
+                </span>
+                <span id="badge-voucher" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-500/10 opacity-75 border border-slate-400/20 font-semibold">
+                  🔒 €50 Rental Voucher (3 trips left)
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] opacity-75">Trips: <strong id="rental-count-label" class="text-[#FF5F00]">1</strong></span>
+                <button onclick="simulateCompletedRental()" class="text-[11px] px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#FF5F00] font-bold border border-orange-200 transition">
+                  +1 Trip (Unlock Discount)
+                </button>
+              </div>
+            </div>
+
+            <!-- 10 SIXT Fleet Category Cards -->
+            <div id="island-cards-strip" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: AVATAR REWARDS & GEAR SHOP ==================== -->
+    <section id="view-rewards" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-5">
+      <!-- Top Warm Orange Avatar Stage & Coins Hero Card -->
+      <div class="rounded-3xl bg-gradient-to-br from-[#FF5F00] via-[#FF7A26] to-[#FBBF24] text-white p-5 sm:p-6 shadow-xl relative overflow-hidden">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-white/25 backdrop-blur flex items-center justify-center font-black text-sm">
+              S
+            </div>
+            <div>
+              <div id="rewards-driver-handle" class="text-xs font-extrabold opacity-95">MunichDrifter</div>
+              <div class="text-[11px] font-bold opacity-85">Stage <span id="rewards-stage-num">2</span> • Equipped: <span id="rewards-equipped-gear">SIXT Cap</span></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="px-3.5 py-1.5 rounded-full bg-white text-slate-900 text-xs font-black shadow flex items-center gap-1.5">
+              <span>🪙</span>
+              <span id="rewards-coins-count">250</span>
+            </div>
+            <button onclick="simulateCompletedRental()" class="px-3.5 py-1.5 rounded-full bg-slate-900/25 hover:bg-slate-900/40 text-white text-xs font-extrabold transition">
+              + Boost
+            </button>
+          </div>
+        </div>
+
+        <!-- Centered Live 3D Avatar Showcase + Stage Progress -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+          <div class="sm:col-span-5 flex flex-col items-center justify-center">
+            <div id="rewards-avatar-3d-box" class="w-36 h-36 rounded-3xl bg-white/20 backdrop-blur-md border border-white/35 shadow-inner overflow-hidden relative"></div>
+            <span class="text-[10px] font-bold uppercase tracking-wider mt-1.5 opacity-90">Live 3D Driver Preview</span>
+          </div>
+          <div class="sm:col-span-7 text-center sm:text-left">
+            <div class="text-[11px] uppercase tracking-widest font-bold opacity-85">Avatar Level &amp; Progress</div>
+            <div class="text-3xl sm:text-4xl font-black tracking-tight mt-0.5">Stage <span id="rewards-stage-big">2</span></div>
+            <div class="max-w-sm mx-auto sm:mx-0 mt-3 h-2.5 rounded-full bg-black/20 overflow-hidden p-0.5">
+              <div id="rewards-progress-bar" class="h-full rounded-full bg-white transition-all duration-500" style="width: 50%"></div>
+            </div>
+            <div class="text-[11px] font-semibold opacity-95 mt-2"><span id="rewards-trip-counter">1</span> Completed Trips • Claim Avatar Gear &amp; Rental Deals below</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Quick Missions & Avatar Gear + Rental Shop Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+        <!-- Quick Missions (Left 4 cols) -->
+        <div class="md:col-span-4 glass-solid rounded-3xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="text-sm font-black">🎯 Quick Missions</h3>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#FF5F00]">Daily</span>
+          </div>
+          <div id="daily-missions-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Avatar Shop: Claim 3D Gear & Fleet Deals (Right 8 cols) -->
+        <div class="md:col-span-8 glass-solid rounded-3xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3.5">
+            <h3 class="text-sm font-black">🛍️ Avatar Gear &amp; Perks Shop</h3>
+            <span class="text-[11px] font-bold opacity-65">Claim &amp; Equip on 3D Avatar</span>
+          </div>
+          <div id="rewards-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Compact Booking History -->
+      <div class="glass-solid rounded-3xl p-5 shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-black">🧾 Recent Bookings</h3>
+          <button onclick="openAiBookingModal()" class="px-3 py-1.5 rounded-full bg-[#FF5F00] hover:bg-[#E05300] text-white text-xs font-extrabold shadow">
+            + Quick Book
+          </button>
+        </div>
+        <div id="booking-history-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: AVATAR STUDIO ==================== -->
+    <section id="view-avatar" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 py-6">
+      <div class="glass rounded-3xl p-6 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#FF5F00]/15 text-[#FF5F00]">3D AVATAR IDENTITY</span>
+          <h2 class="text-2xl font-black mt-2 mb-1">Customize Your Driver Avatar</h2>
+          <p class="text-xs opacity-70 mb-5">Your 3D avatar travels across all 10 SIXT islands on the globe and inside the 3D Island Plaza.</p>
+
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold mb-1">Driver Handle</label>
+              <input id="avatar-name-input" type="text" value="MunichDrifter" maxlength="20" class="w-full px-3.5 py-2 rounded-xl theme-card text-sm font-bold focus:outline-none focus:border-[#FF5F00]" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold mb-1.5">Suit Primary Color</label>
+              <div class="flex items-center gap-2.5" id="suit-color-swatches">
+                <button onclick="setAvatarSuit('#FF5F00')" class="w-8 h-8 rounded-full bg-[#FF5F00] ring-2 ring-offset-2 ring-[#FF5F00]"></button>
+                <button onclick="setAvatarSuit('#0ea5e9')" class="w-8 h-8 rounded-full bg-[#0ea5e9]"></button>
+                <button onclick="setAvatarSuit('#10b981')" class="w-8 h-8 rounded-full bg-[#10b981]"></button>
+                <button onclick="setAvatarSuit('#8b5cf6')" class="w-8 h-8 rounded-full bg-[#8b5cf6]"></button>
+                <button onclick="setAvatarSuit('#1e293b')" class="w-8 h-8 rounded-full bg-[#1e293b]"></button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold mb-1.5">Headgear / Visor</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setAvatarHat('cap')" class="py-2 px-3 rounded-xl theme-card hover:border-[#FF5F00] text-xs font-bold">🧢 SIXT Cap</button>
+                <button onclick="setAvatarHat('visor')" class="py-2 px-3 rounded-xl theme-card hover:border-[#FF5F00] text-xs font-bold">🥽 Aero Visor</button>
+                <button onclick="setAvatarHat('crown')" class="py-2 px-3 rounded-xl theme-card hover:border-[#FF5F00] text-xs font-bold">👑 VIP Crown</button>
+              </div>
+            </div>
+
+            <button onclick="saveAvatarChanges()" class="w-full py-3 rounded-2xl bg-[#FF5F00] hover:bg-[#E05300] text-white font-black text-sm shadow-lg glow-orange transition">
+              Save &amp; Sync 3D Avatar
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-3xl bg-gradient-to-br from-orange-100/90 via-amber-50 to-white border border-orange-200 p-5 flex flex-col items-center justify-center text-center min-h-[300px] text-slate-900 shadow-inner">
+          <div id="avatar-3d-preview-container" class="w-48 h-48 rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing"></div>
+          <div id="avatar-preview-title" class="text-lg font-black mt-2 text-slate-900">MunichDrifter</div>
+          <p class="text-xs text-slate-600 mt-0.5">Live 3D Character • Drag or Customize</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: AI EXPRESS BOOKING ==================== -->
+  <div id="ai-booking-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-solid rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-orange-200 animate-bounce-in">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-[#FF5F00] text-white flex items-center justify-center font-black">⚡</span>
+          <div>
+            <h3 class="text-base font-black">SIXT AI Express Match</h3>
+            <p class="text-[11px] opacity-70">Describe your trip in 1 sentence — zero forms, zero counter wait</p>
+          </div>
+        </div>
+        <button onclick="closeAiBookingModal()" class="w-8 h-8 rounded-full bg-slate-500/15 hover:bg-slate-500/25 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 mb-3" id="ai-quick-chips"></div>
+
+      <div class="flex gap-2 mb-4">
+        <input id="ai-trip-input" type="text" placeholder="e.g. Munich Airport tomorrow, 4 ski bags + AWD SUV..." class="flex-1 px-3.5 py-2.5 rounded-2xl theme-card text-xs font-medium focus:outline-none focus:border-[#FF5F00]" onkeydown="if(event.key==='Enter') runAiTripMatch()" />
+        <button onclick="runAiTripMatch()" class="px-4 py-2.5 rounded-2xl bg-[#FF5F00] hover:bg-[#E05300] text-white text-xs font-black shadow">Match</button>
+      </div>
+
+      <div id="ai-match-result" class="rounded-2xl bg-orange-50/70 border border-orange-200 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span id="ai-res-badge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#FF5F00]/15 text-[#FF5F00]">TOP MATCH</span>
+            <h4 id="ai-res-car" class="text-base font-black mt-1">BMW X5 xDrive40d</h4>
+            <p id="ai-res-station" class="text-[11px] opacity-75">Munich Airport (MUC) • Fast-Track NFC Lane</p>
+          </div>
+          <div class="text-right">
+            <div id="ai-res-price" class="text-xl font-black text-[#FF5F00]">€89<span class="text-xs font-semibold opacity-70">/day</span></div>
+            <div class="text-[10px] text-emerald-600 font-bold">All-inclusive Top Cover</div>
+          </div>
+        </div>
+        <p id="ai-res-reason" class="text-xs opacity-80 leading-relaxed">Matched from verified driver reviews on the SUV &amp; 4×4 island for winter Alpine grip and 4-bag trunk capacity.</p>
+        <button onclick="confirmAiBooking()" class="w-full py-2.5 rounded-xl bg-[#FF5F00] hover:bg-[#E05300] text-white font-black text-xs shadow-lg glow-orange transition">
+          Confirm Instant NFC Reservation →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CAR 3D & REAL PHOTO INSPECTOR ==================== -->
+  <div id="car-inspect-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-solid rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-orange-200 animate-bounce-in">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span id="inspect-code" class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#FF5F00]/15 text-[#FF5F00]">SIXT XFAR</span>
+          <h3 id="inspect-title" class="text-lg font-black mt-0.5">BMW X5 xDrive40d</h3>
+        </div>
+        <button onclick="closeCarInspectModal()" class="w-8 h-8 rounded-full bg-slate-500/15 hover:bg-slate-500/25 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border border-orange-200 mb-3 bg-orange-50/40 relative">
+        <img id="inspect-photo" src="" alt="SIXT Fleet Vehicle" class="w-full h-52 object-cover" onerror="this.src='https://placehold.co/800x450/fff7ed/FF5F00?text=SIXT+Fleet+Vehicle'" />
+        <span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/90 text-slate-900 text-[10px] font-extrabold shadow">📸 Verified SIXT Fleet Photo</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+        <div class="theme-card rounded-xl p-2">
+          <div class="text-[10px] opacity-65">Transmission</div>
+          <div id="inspect-trans" class="text-xs font-black">Automatic</div>
+        </div>
+        <div class="theme-card rounded-xl p-2">
+          <div class="text-[10px] opacity-65">Capacity</div>
+          <div id="inspect-cap" class="text-xs font-black">5 Seats • 4 Bags</div>
+        </div>
+        <div class="theme-card rounded-xl p-2">
+          <div class="text-[10px] opacity-65">Daily Rate</div>
+          <div id="inspect-rate" class="text-xs font-black text-[#FF5F00]">€89/day</div>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="closeCarInspectModal(); bookActiveIslandCar();" class="flex-1 py-2.5 rounded-xl bg-[#FF5F00] hover:bg-[#E05300] text-white font-black text-xs shadow-lg glow-orange">
+          ⚡ Book This Vehicle Now
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: POST PHOTO & TRIP REVIEW ==================== -->
+  <div id="photo-post-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-solid rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-orange-200 animate-bounce-in">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-black">📸 Share Trip Photo &amp; Review</h3>
+          <p class="text-[11px] opacity-70">Post your photo to the current SIXT island plaza &amp; earn +1 Trip credit</p>
+        </div>
+        <button onclick="closePhotoPostModal()" class="w-8 h-8 rounded-full bg-slate-500/15 hover:bg-slate-500/25 flex items-center justify-center text-xs font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Select SIXT Island Category</label>
+          <select id="photo-island-select" class="w-full px-3 py-2 rounded-xl theme-card text-xs font-bold focus:outline-none"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Your Trip Comment</label>
+          <textarea id="photo-caption-input" rows="2" placeholder="Share how the car handled luggage, charging, or mountain roads..." class="w-full px-3 py-2 rounded-xl theme-card text-xs focus:outline-none focus:border-[#FF5F00]"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Upload Photo or Paste Image URL</label>
+          <div class="flex gap-2">
+            <label class="px-3 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-[#FF5F00] border border-orange-200 text-xs font-bold cursor-pointer shrink-0">
+              📁 Upload
+              <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(event)" />
+            </label>
+            <input id="photo-url-input" type="text" placeholder="https://... or choose preset below" class="flex-1 px-3 py-2 rounded-xl theme-card text-xs focus:outline-none" oninput="previewPhotoUrl(this.value)" />
+          </div>
+          <div class="flex gap-1.5 mt-2">
+            <button type="button" onclick="setPresetPhoto('https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80')" class="text-[10px] px-2 py-1 rounded-lg bg-slate-500/10 hover:bg-orange-100 font-bold">🏔️ Alpine SUV</button>
+            <button type="button" onclick="setPresetPhoto('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80')" class="text-[10px] px-2 py-1 rounded-lg bg-slate-500/10 hover:bg-orange-100 font-bold">🏎️ GT Coupe</button>
+            <button type="button" onclick="setPresetPhoto('https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=800&q=80')" class="text-[10px] px-2 py-1 rounded-lg bg-slate-500/10 hover:bg-orange-100 font-bold">⚡ EV Charge</button>
+          </div>
+        </div>
+
+        <div id="photo-preview-box" class="hidden rounded-2xl overflow-hidden border border-orange-200">
+          <img id="photo-preview-img" src="" alt="Preview" class="w-full h-36 object-cover" />
+        </div>
+
+        <button onclick="submitUserPhotoPost()" class="w-full py-2.5 rounded-xl bg-[#FF5F00] hover:bg-[#E05300] text-white font-black text-xs shadow-lg glow-orange">
+          Publish Photo to 3D Island Plaza (+1 Trip)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST MESSAGE BOX -->
+  <div id="toast-box" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-extrabold shadow-2xl border border-[#FF5F00]/60 animate-bounce-in"></div>
+
+  <script src="/assets/original-api.js"></script><script>
+    const state = {
+      mode:'explorer',worldTheme:'bright',isDockCollapsed:false,activeIslandIndex:0,
+      isInPlaza3D:false,activeCommentStoryId:null,aiMatchedCarIndex:null,rentalsCompleted:0,
+      coins:0,claimedMissions:{},ownedGear:[],bookingHistory:[],social:null,
+      avatar:{name:'',suitColor:'#FF5F00',hat:'none',hasJetpack:false,bubbleText:''}
+    };
+    const islandsData=[], driverStories=[];
+    const originalColors={orange:'#FF5F00',blue:'#0ea5e9',green:'#10b981',purple:'#8b5cf6',black:'#1e293b'};
+    const htmlText=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const originalApi=(path,options)=>window.OriginalAPI.api(path,options);
+    document.getElementById('inspect-photo').onerror=function(){this.hidden=true;};
+    let islandPage=0,plazaVersion=0;
+    const visibleIslands=()=>islandsData.slice(islandPage*10,(islandPage+1)*10);
+    const visibleIndices=()=>visibleIslands().map((island,i)=>[island,islandPage*10+i]);
+
+    function applyOriginalSocial(social) {
+      const a=social.avatar;
+      state.social=social;
+      state.coins=social.balance;
+      state.rentalsCompleted=social.activity.confirmed;
+      state.ownedGear=social.gear.filter(g=>g.owned).map(g=>g.value);
+      state.claimedMissions=Object.fromEntries(social.missions.map(m=>[m.id,m.claimed]));
+      Object.assign(state.avatar,{name:a.handle,suitColor:originalColors[a.suit]||originalColors.orange,
+        hat:a.hat,hasJetpack:a.back==='pack',bubbleText:a.speech});
+      for(const id of ['header-avatar-name','nav-avatar-badge','avatar-preview-title','rewards-driver-handle'])
+        document.getElementById(id).textContent=a.handle;
+      document.getElementById('avatar-name-input').value=a.handle;
+      document.getElementById('header-avatar-dot').style.backgroundColor=state.avatar.suitColor;
+      for(const id of ['rental-count-label','trips-nav-badge','rewards-trip-counter'])
+        document.getElementById(id).textContent=String(social.activity.confirmed);
+      document.getElementById('rewards-coins-count').textContent=String(social.balance);
+      return social;
+    }
+    async function refreshOriginalSocial() {return applyOriginalSocial(await originalApi('/social/me'));}
+    function mapStory(story) {
+      return {...story,islandIdx:islandsData.findIndex(i=>i.id===story.destination_id),
+        driver:story.handle,quote:story.caption,suit:originalColors[story.suit]||originalColors.orange,
+        hasJetpack:story.back==='pack',likes:story.votes,photo:null};
+    }
+    async function refreshOriginalStories(idx) {
+      const place=islandsData[idx];
+      const result=await originalApi('/social/stories?limit=50'+(place?'&destination_id='+encodeURIComponent(place.id):''));
+      const existing=place?driverStories.filter(s=>s.islandIdx!==idx):[];
+      driverStories.splice(0,driverStories.length,...existing,...result.map(mapStory).filter(s=>s.islandIdx>=0));
+      return driverStories;
+    }
+    function releaseScene(scene,renderer,controls) {
+      controls?.dispose();
+      scene?.traverse(obj=>{
+        obj.geometry?.dispose();
+        if(obj.material) (Array.isArray(obj.material)?obj.material:[obj.material]).forEach(m=>m.dispose());
+      });
+      if(renderer){renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
+    }
+    function changeIslandPage(page) {
+      if(page<0||page*10>=islandsData.length)return;
+      exitIslandPlaza3D();
+      islandPage=page;
+      state.activeIslandIndex=page*10;
+      if(worldRenderer) {
+        releaseScene(worldScene,worldRenderer,worldControls);
+        islandMeshes=[];isGlobeJumping=false;pendingEnterIslandIdx=null;
+        initWorldScene();setWorldTheme(state.worldTheme);
+      }else {renderIslandCardsStrip();}
+    }
+    // ==================== 2. THEME, DOCK & NAVIGATION ====================
+    function setWorldTheme(theme) {
+      state.worldTheme = theme;
+      const isDark = theme === 'dark';
+      document.body.classList.toggle('dark-theme', isDark);
+
+      const iconEl = document.getElementById('theme-toggle-icon');
+      const labelEl = document.getElementById('theme-toggle-label');
+      if (iconEl) iconEl.textContent = isDark ? '🌙' : '☀️';
+      if (labelEl) labelEl.textContent = isDark ? 'Dark' : 'Bright';
+
+      if (worldScene && coreSphereMesh) {
+        worldScene.background = new THREE.Color(isDark ? 0x07090f : 0xfff7ed);
+        coreSphereMesh.material.color.setHex(isDark ? 0x162447 : 0xfef3c7);
+        if (globeRing1) globeRing1.material.color.setHex(isDark ? 0x38bdf8 : 0xfdba74);
+        if (globeRing2) globeRing2.material.color.setHex(isDark ? 0xff5f00 : 0xff5f00);
+        if (starField) starField.visible = isDark;
+      }
+
+      if (plazaScene) {
+        plazaScene.background = new THREE.Color(isDark ? 0x090d16 : 0xfef3c7);
+      }
+    }
+
+    function toggleWorldTheme() {
+      setWorldTheme(state.worldTheme === 'bright' ? 'dark' : 'bright');
+    }
+
+    function toggleFleetDock() {
+      state.isDockCollapsed = !state.isDockCollapsed;
+      const dock = document.getElementById('bottom-fleet-dock');
+      const arrow = document.getElementById('dock-toggle-arrow');
+      if (dock) dock.classList.toggle('dock-hidden', state.isDockCollapsed);
+      if (arrow) arrow.textContent = state.isDockCollapsed ? '⌃' : '⌄';
+    }
+
+    function switchMode(mode) {
+      state.mode = mode;
+      ['explorer', 'rewards', 'avatar'].forEach(m => {
+        const viewEl = document.getElementById(`view-${m}`);
+        const tabEl = document.getElementById(`tab-${m}`);
+        if (viewEl) viewEl.classList.toggle('hidden', m !== mode);
+        if (tabEl) {
+          if (m === mode) {
+            tabEl.className = 'mode-tab px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all bg-[#FF5F00] text-white shadow';
+          } else {
+            tabEl.className = 'mode-tab px-3.5 py-1.5 rounded-xl text-xs font-bold opacity-80 hover:opacity-100 transition-all flex items-center gap-1';
+          }
+        }
+      });
+
+      if (mode === 'rewards') {
+        refreshRewardsAndHistory().catch(error=>showToast(error.message));
+        initRewardsAvatarPreview();
+      } else if (mode === 'avatar') {
+        initAvatarStudioPreview();
+      }
+    }
+    function buildAvatarMesh(suitColor, hatType = state.avatar.hat, hasJetpack = state.avatar.hasJetpack) {
+      const group = new THREE.Group();
+      const suitMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.4 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.52, 16), suitMat);
+      torso.position.y = 0.42;
+      torso.castShadow = true;
+      group.add(torso);
+
+      if (hasJetpack) {
+        const packMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.6 });
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xff5f00 });
+        [-0.08, 0.08].forEach(px => {
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.36, 12), packMat);
+          tank.position.set(px, 0.46, -0.22);
+          group.add(tank);
+          const nozzle = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), glowMat);
+          nozzle.position.set(px, 0.26, -0.22);
+          group.add(nozzle);
+        });
+      }
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), skinMat);
+      head.position.y = 0.86;
+      head.castShadow = true;
+      group.add(head);
+
+      if (hatType === 'crown') {
+        const crownMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.75 });
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.14, 8), crownMat);
+        crown.position.y = 1.08;
+        group.add(crown);
+      } else if (hatType === 'visor') {
+        const visorMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.8 });
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.18), visorMat);
+        visor.position.set(0, 0.88, 0.16);
+        group.add(visor);
+      } else if (hatType === 'cap') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), suitMat);
+        cap.position.y = 0.89;
+        group.add(cap);
+
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.18), suitMat);
+        brim.position.set(0, 0.91, 0.21);
+        group.add(brim);
+      }
+
+      return group;
+    }
+
+    function syncPlayer3DAvatars() {
+      if (globeGroup && playerGlobeMesh) {
+        const pos = playerGlobeMesh.position.clone();
+        const quat = playerGlobeMesh.quaternion.clone();
+        globeGroup.remove(playerGlobeMesh);
+        playerGlobeMesh = buildAvatarMesh(state.avatar.suitColor, state.avatar.hat, state.avatar.hasJetpack);
+        playerGlobeMesh.scale.setScalar(0.65);
+        playerGlobeMesh.position.copy(pos);
+        playerGlobeMesh.quaternion.copy(quat);
+        globeGroup.add(playerGlobeMesh);
+      }
+      if (plazaScene && plazaPlayerMesh) {
+        const pos = plazaPlayerMesh.position.clone();
+        const rotY = plazaPlayerMesh.rotation.y;
+        plazaScene.remove(plazaPlayerMesh);
+        plazaPlayerMesh = buildAvatarMesh(state.avatar.suitColor, state.avatar.hat, state.avatar.hasJetpack);
+        plazaPlayerMesh.position.copy(pos);
+        plazaPlayerMesh.rotation.y = rotY;
+        plazaScene.add(plazaPlayerMesh);
+      }
+      if (state.mode === 'rewards') {
+        initRewardsAvatarPreview();
+      }
+      if (state.mode === 'avatar') {
+        initAvatarStudioPreview();
+      }
+    }
+
+    let avatarStudioScene, avatarStudioCamera, avatarStudioRenderer, avatarStudioControls, avatarStudioMesh;
+    function initAvatarStudioPreview() {
+      const box = document.getElementById('avatar-3d-preview-container');
+      if (!box || !worldRenderer) return;
+      releaseScene(avatarStudioScene,avatarStudioRenderer,avatarStudioControls);
+      box.innerHTML = '';
+
+      avatarStudioScene = new THREE.Scene();
+      avatarStudioCamera = new THREE.PerspectiveCamera(36, 1, 0.1, 20);
+      avatarStudioCamera.position.set(0, 0.9, 2.55);
+      avatarStudioCamera.lookAt(0, 0.55, 0);
+
+      avatarStudioRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      avatarStudioRenderer.setSize(192, 192);
+      avatarStudioRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      box.appendChild(avatarStudioRenderer.domElement);
+
+      avatarStudioControls = new THREE.OrbitControls(avatarStudioCamera, avatarStudioRenderer.domElement);
+      avatarStudioControls.enableDamping = true;
+      avatarStudioControls.enableZoom = false;
+      avatarStudioControls.target.set(0, 0.55, 0);
+
+      avatarStudioScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
+      keyLight.position.set(2.5, 4, 3);
+      avatarStudioScene.add(keyLight);
+
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.62, 0.68, 0.08, 28),
+        new THREE.MeshStandardMaterial({ color: 0xff5f00, roughness: 0.35 })
+      );
+      pedestal.position.y = -0.02;
+      avatarStudioScene.add(pedestal);
+
+      avatarStudioMesh = buildAvatarMesh(state.avatar.suitColor, state.avatar.hat, state.avatar.hasJetpack);
+      avatarStudioScene.add(avatarStudioMesh);
+    }
+
+    let rewardsPreviewScene, rewardsPreviewCamera, rewardsPreviewRenderer, rewardsPreviewMesh;
+    function initRewardsAvatarPreview() {
+      const box = document.getElementById('rewards-avatar-3d-box');
+      if (!box || !worldRenderer) return;
+      releaseScene(rewardsPreviewScene,rewardsPreviewRenderer,null);
+      box.innerHTML = '';
+      rewardsPreviewScene = new THREE.Scene();
+      rewardsPreviewCamera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
+      rewardsPreviewCamera.position.set(0, 0.85, 2.35);
+      rewardsPreviewCamera.lookAt(0, 0.55, 0);
+
+      rewardsPreviewRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      rewardsPreviewRenderer.setSize(144, 144);
+      rewardsPreviewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      box.appendChild(rewardsPreviewRenderer.domElement);
+
+      rewardsPreviewScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.75);
+      keyLight.position.set(2, 4, 3);
+      rewardsPreviewScene.add(keyLight);
+
+      rewardsPreviewMesh = buildAvatarMesh(state.avatar.suitColor, state.avatar.hat, state.avatar.hasJetpack);
+      rewardsPreviewScene.add(rewardsPreviewMesh);
+    }
+
+
+    async function postAvatarBubble(){
+      const input=document.getElementById('avatar-chat-input'),speech=input.value.trim();
+      if(!speech)return;
+      try{
+        applyOriginalSocial(await originalApi('/social/avatar',{method:'PATCH',body:{speech}}));
+        buildGlobeSpeechBubblesDOM();
+        if(input.value.trim()===speech)input.value='';
+        showToast('Your avatar tip is saved.');
+      }catch(error){showToast(error.message);}
+    }
+    // ==================== 3. THREE.JS 3D GLOBE + 3D COZY ISLAND PLAZA ====================
+    let worldScene, worldCamera, worldRenderer, worldControls, globeGroup, coreSphereMesh, globeRing1, globeRing2, starField;
+    let playerGlobeMesh, islandMeshes = [];
+    let isGlobeJumping = false, jumpProgress = 0, jumpStartQuat = null, jumpTargetQuat = null, pendingEnterIslandIdx = null;
+    const GLOBE_RADIUS = 5.2;
+
+    let plazaScene, plazaCamera, plazaRenderer, plazaControls;
+    let plazaPlayerMesh, plazaCarMesh, plazaWaypointRing;
+    let plazaDriverMeshes = [], plazaClickableDrivers = [];
+    let plazaKeys = {}, plazaTargetPos = null, plazaJumpY = 0, plazaJumpVel = 0;
+    let plazaProximityAction = 'car';
+
+    function buildParametricCarMesh(chassis, colorHex) {
+      const group = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.25 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.8 });
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+
+      let bodyW = 0.72, bodyH = 0.26, bodyL = 1.35;
+      if (chassis === 'suv' || chassis === 'pickup') { bodyW = 0.82; bodyH = 0.34; bodyL = 1.48; }
+      if (chassis === 'van' || chassis === 'boxvan') { bodyW = 0.84; bodyH = 0.48; bodyL = 1.65; }
+      if (chassis === 'truck') { bodyW = 0.92; bodyH = 0.56; bodyL = 1.95; }
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(bodyW, bodyH, bodyL), bodyMat);
+      base.position.y = bodyH * 0.5 + 0.14;
+      base.castShadow = true;
+      group.add(base);
+
+      if (chassis === 'boxvan' || chassis === 'truck') {
+        const cargo = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.98, bodyH * 1.15, bodyL * 0.68), bodyMat);
+        cargo.position.set(0, bodyH * 1.15 + 0.14, -bodyL * 0.14);
+        cargo.castShadow = true;
+        group.add(cargo);
+
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.9, bodyH * 0.85, bodyL * 0.28), glassMat);
+        cab.position.set(0, bodyH * 0.95 + 0.14, bodyL * 0.34);
+        group.add(cab);
+      } else if (chassis === 'pickup') {
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.86, bodyH * 0.75, bodyL * 0.45), glassMat);
+        cab.position.set(0, bodyH * 0.95 + 0.14, bodyL * 0.16);
+        group.add(cab);
+      } else {
+        const cabinL = (chassis === 'wagon' || chassis === 'suv') ? bodyL * 0.68 : bodyL * 0.52;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.82, bodyH * 0.78, cabinL), glassMat);
+        cabin.position.set(0, bodyH * 0.95 + 0.14, chassis === 'wagon' ? -0.08 : -0.02);
+        group.add(cabin);
+      }
+
+      const wheelGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.12, 16);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelOffsets = [
+        [-bodyW * 0.48, 0.16, bodyL * 0.32],
+        [bodyW * 0.48, 0.16, bodyL * 0.32],
+        [-bodyW * 0.48, 0.16, -bodyL * 0.32],
+        [bodyW * 0.48, 0.16, -bodyL * 0.32]
+      ];
+      wheelOffsets.forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(wx, wy, wz);
+        group.add(w);
+      });
+
+      return group;
+    }
+
+    function initWorldScene() {
+      const container = document.getElementById('world-canvas-container');
+      worldScene = new THREE.Scene();
+      worldScene.background = new THREE.Color(0xfff7ed);
+
+      worldCamera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 200);
+      worldCamera.position.set(0, 4.5, 16.5);
+
+      worldRenderer = new THREE.WebGLRenderer({ antialias: true });
+      worldRenderer.setSize(container.clientWidth, container.clientHeight);
+      worldRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.insertBefore(worldRenderer.domElement, container.firstChild);
+
+      worldControls = new THREE.OrbitControls(worldCamera, worldRenderer.domElement);
+      worldControls.enableDamping = true;
+      worldControls.dampingFactor = 0.06;
+      worldControls.minDistance = 10;
+      worldControls.maxDistance = 26;
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.88);
+      worldScene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.65);
+      dirLight.position.set(12, 18, 14);
+      worldScene.add(dirLight);
+
+      // Starfield (shown in Dark Mode)
+      const starGeo = new THREE.BufferGeometry();
+      const starVerts = [];
+      for (let i = 0; i < 600; i++) {
+        starVerts.push((Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120, (Math.random() - 0.5) * 120);
+      }
+      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+      starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22 }));
+      starField.visible = false;
+      worldScene.add(starField);
+
+      globeGroup = new THREE.Group();
+      worldScene.add(globeGroup);
+
+      // Uniform Soft Light-Yellow Globe Sphere
+      coreSphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(GLOBE_RADIUS, 64, 64),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.72, metalness: 0.04 })
+      );
+      globeGroup.add(coreSphereMesh);
+
+      // Sleek Orbital Rings
+      globeRing1 = new THREE.Mesh(
+        new THREE.TorusGeometry(GLOBE_RADIUS + 1.55, 0.03, 12, 120),
+        new THREE.MeshBasicMaterial({ color: 0xfdba74, transparent: true, opacity: 0.65 })
+      );
+      globeRing1.rotation.x = Math.PI * 0.42;
+      globeGroup.add(globeRing1);
+
+      globeRing2 = new THREE.Mesh(
+        new THREE.TorusGeometry(GLOBE_RADIUS + 2.15, 0.025, 12, 120),
+        new THREE.MeshBasicMaterial({ color: 0xff5f00, transparent: true, opacity: 0.45 })
+      );
+      globeRing2.rotation.x = -Math.PI * 0.32;
+      globeRing2.rotation.y = Math.PI * 0.2;
+      globeGroup.add(globeRing2);
+
+      // Evenly Distribute 10 SIXT Fleet Islands via Fibonacci Sphere
+      const goldenRatio = (1 + Math.sqrt(5)) / 2;
+      visibleIndices().forEach(([isl, idx]) => {
+        const theta = (2 * Math.PI * (idx % 10)) / goldenRatio;
+        const phi = Math.acos(1 - (2 * ((idx % 10) + 0.5)) / visibleIslands().length);
+        const normal = new THREE.Vector3(
+          Math.sin(phi) * Math.cos(theta),
+          Math.cos(phi),
+          Math.sin(phi) * Math.sin(theta)
+        ).normalize();
+
+        isl.position = normal.clone().multiplyScalar(GLOBE_RADIUS);
+
+        const padGroup = new THREE.Group();
+        padGroup.position.copy(isl.position);
+        padGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+        padGroup.userData = { islandIndex: idx };
+
+        // Raised Sand-Beveled Hex Diorama Pad
+        const sandBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.08, 1.18, 0.24, 6),
+          new THREE.MeshStandardMaterial({ color: 0xf5e6cc, roughness: 0.65 })
+        );
+        sandBase.position.y = 0.08;
+        padGroup.add(sandBase);
+
+        const turfTop = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.95, 0.98, 0.08, 6),
+          new THREE.MeshStandardMaterial({ color: 0x7cb369, roughness: 0.7 })
+        );
+        turfTop.position.y = 0.21;
+        padGroup.add(turfTop);
+
+        const hexRim = new THREE.Mesh(
+          new THREE.RingGeometry(1.02, 1.12, 6),
+          new THREE.MeshBasicMaterial({ color: 0xff5f00, side: THREE.DoubleSide })
+        );
+        hexRim.rotation.x = -Math.PI / 2;
+        hexRim.rotation.z = Math.PI / 6;
+        hexRim.position.y = 0.26;
+        padGroup.add(hexRim);
+
+        // Miniature Vehicle on Island
+        const carMini = buildParametricCarMesh(isl.chassis, isl.color);
+        carMini.scale.setScalar(0.55);
+        carMini.position.set(0, 0.25, 0);
+        padGroup.add(carMini);
+
+        // Overhead SIXT Location Pin
+        const pinHead = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 14, 14),
+          new THREE.MeshStandardMaterial({ color: 0xff5f00, emissive: 0xff5f00, emissiveIntensity: 0.25 })
+        );
+        pinHead.position.set(0, 1.05, 0);
+        padGroup.add(pinHead);
+
+        globeGroup.add(padGroup);
+        islandMeshes[idx]=padGroup;
+      });
+
+      // Player Avatar on Globe
+      playerGlobeMesh = buildAvatarMesh(state.avatar.suitColor);
+      playerGlobeMesh.scale.setScalar(0.65);
+      const startNorm = islandsData[state.activeIslandIndex]?.position?.clone().normalize() || new THREE.Vector3(0,1,0);
+      playerGlobeMesh.position.copy(startNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.25));
+      playerGlobeMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), startNorm);
+      globeGroup.add(playerGlobeMesh);
+
+      // Raycast click on 3D Globe Islands
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      worldRenderer.domElement.addEventListener('pointerdown', (e) => {
+        if (state.isInPlaza3D) return;
+        const rect = worldRenderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, worldCamera);
+        const hits = raycaster.intersectObjects(islandMeshes.filter(Boolean), true);
+        if (hits.length > 0) {
+          let obj = hits[0].object;
+          while (obj && obj.userData.islandIndex === undefined) obj = obj.parent;
+          if (obj && obj.userData.islandIndex !== undefined) {
+            jumpToIslandAndEnterPlaza(obj.userData.islandIndex);
+          }
+        }
+      });
+
+      buildGlobeSpeechBubblesDOM();
+      renderIslandCardsStrip();
+    }
+
+    function buildGlobeSpeechBubblesDOM() {
+      const layer = document.getElementById('avatar-bubbles-layer');
+      if (!layer) return;
+      layer.innerHTML = `
+        <div id="player-globe-bubble" class="avatar-speech-bubble border-[#FF5F00]">
+          <div class="font-black text-[#FF5F00] text-[10px]">${htmlText(state.avatar.name)} (You)</div>
+          <div id="player-globe-bubble-text" class="font-semibold">${htmlText(state.avatar.bubbleText)}</div>
+        </div>
+      ` + visibleIndices().map(([isl, idx]) => {
+        const story = driverStories.find(s => s.islandIdx === idx);
+        return `
+          <div id="globe-island-bubble-${idx}" onclick="jumpToIslandAndEnterPlaza(${idx})" class="avatar-speech-bubble">
+            <div class="flex items-center justify-between gap-2 mb-0.5">
+              <span class="font-black text-[#FF5F00]">${htmlText(isl.shortName)}</span>
+              <span class="text-[9px] px-1.5 py-0.2 rounded bg-[#FF5F00]/15 text-[#FF5F00] font-extrabold">Enter</span>
+            </div>
+            <div class="opacity-85 line-clamp-2">"${htmlText(story ? story.quote : isl.description)}"</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateGlobeSpeechBubbles() {
+      if (!worldCamera || !worldRenderer || state.isInPlaza3D) return;
+      const w = worldRenderer.domElement.clientWidth;
+      const h = worldRenderer.domElement.clientHeight;
+      const camDir = new THREE.Vector3();
+      worldCamera.getWorldDirection(camDir);
+
+      // Update Player Bubble
+      if (playerGlobeMesh) {
+        const worldPos = new THREE.Vector3();
+        playerGlobeMesh.getWorldPosition(worldPos);
+        const toCam = worldCamera.position.clone().sub(worldPos).normalize();
+        const normal = worldPos.clone().normalize();
+        const visible = normal.dot(toCam) > 0.15;
+        const pBubble = document.getElementById('player-globe-bubble');
+        const pText = document.getElementById('player-globe-bubble-text');
+        if (pText) pText.textContent = state.avatar.bubbleText;
+        if (pBubble) {
+          if (!visible) {
+            pBubble.style.opacity = '0';
+            pBubble.style.pointerEvents = 'none';
+          } else {
+            const proj = worldPos.clone().addScaledVector(normal, 0.85).project(worldCamera);
+            pBubble.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+            pBubble.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+            pBubble.style.opacity = '1';
+            pBubble.style.pointerEvents = 'auto';
+          }
+        }
+      }
+
+      // Update Island Bubbles
+      visibleIndices().forEach(([isl, idx]) => {
+        const mesh = islandMeshes[idx];
+        const el = document.getElementById(`globe-island-bubble-${idx}`);
+        if (!mesh || !el) return;
+        const worldPos = new THREE.Vector3();
+        mesh.getWorldPosition(worldPos);
+        const normal = worldPos.clone().normalize();
+        const toCam = worldCamera.position.clone().sub(worldPos).normalize();
+        const facing = normal.dot(toCam) > 0.22;
+        if (!facing) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        } else {
+          const proj = worldPos.clone().addScaledVector(normal, 1.15).project(worldCamera);
+          el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+          el.style.opacity = '1';
+          el.style.pointerEvents = 'auto';
+        }
+      });
+    }
+
+    function jumpToIslandAndEnterPlaza(idx) {
+      if(!islandsData[idx])return;
+      if(Math.floor(idx/10)!==islandPage)changeIslandPage(Math.floor(idx/10));
+      if(!worldRenderer||!islandsData[idx].position){state.activeIslandIndex=idx;openAiBookingModal();return;}
+      state.activeIslandIndex = idx;
+      renderIslandCardsStrip();
+      const targetNorm = islandsData[idx].position.clone().normalize();
+      if (playerGlobeMesh) {
+        jumpStartQuat = playerGlobeMesh.quaternion.clone();
+        jumpTargetQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), targetNorm);
+        jumpProgress = 0;
+        isGlobeJumping = true;
+        pendingEnterIslandIdx = idx;
+      } else {
+        enterIslandPlaza3D(idx);
+      }
+    }
+
+    // ==================== 4. COZY FLOATING 3D ISLAND PLAZA ====================
+
+    async function enterIslandPlaza3D(idx) {
+      const ticket=++plazaVersion,place=islandsData[idx];
+      if(!place)return;
+      try{
+        await refreshOriginalStories(idx);
+        if(ticket!==plazaVersion||idx!==state.activeIslandIndex||state.mode!=='explorer')return;
+        await originalApi('/social/visits/'+encodeURIComponent(place.id),{method:'POST'});
+        if(ticket!==plazaVersion||idx!==state.activeIslandIndex||state.mode!=='explorer')return;
+        showOriginalPlaza(idx);
+        refreshOriginalSocial().catch(e=>showToast(e.message));
+      }catch(error){showToast(error.message);}
+    }
+    function showOriginalPlaza(idx) {
+      state.activeIslandIndex = idx;
+      state.isInPlaza3D = true;
+
+      const isl = islandsData[idx];
+      document.getElementById('plaza-island-icon').textContent = isl.icon;
+      document.getElementById('plaza-island-name').textContent = `${isl.name} Plaza`;
+      document.getElementById('plaza-island-code').textContent = isl.code;
+
+      const bubblesLayer = document.getElementById('avatar-bubbles-layer');
+      if (bubblesLayer) bubblesLayer.classList.add('hidden');
+
+      const plazaView = document.getElementById('island-plaza-view');
+      plazaView.classList.remove('hidden');
+
+      initPlaza3D(idx);
+
+      const defaultStory = driverStories.find(s => s.islandIdx === idx);
+      if(defaultStory)openPlazaCommentCard(defaultStory.id);else closePlazaCommentCard();
+    }
+
+    function exitIslandPlaza3D() {
+      plazaVersion++;
+      state.isInPlaza3D = false;
+      document.getElementById('island-plaza-view').classList.add('hidden');
+      closePlazaCommentCard();
+      const bubblesLayer = document.getElementById('avatar-bubbles-layer');
+      if (bubblesLayer) bubblesLayer.classList.remove('hidden');
+    }
+
+    function initPlaza3D(idx) {
+      releaseScene(plazaScene,plazaRenderer,plazaControls);
+      const container = document.getElementById('island-3d-container');
+      container.innerHTML = '';
+      plazaDriverMeshes = [];
+      plazaClickableDrivers = [];
+      plazaTargetPos = null;
+
+      plazaScene = new THREE.Scene();
+      plazaScene.background = new THREE.Color(state.worldTheme === 'dark' ? 0x090d16 : 0xfef3c7);
+
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      plazaCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 150);
+      plazaCamera.position.set(0, 8.5, 11.5);
+
+      plazaRenderer = new THREE.WebGLRenderer({ antialias: true });
+      plazaRenderer.setSize(w, h);
+      plazaRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(plazaRenderer.domElement);
+
+      plazaControls = new THREE.OrbitControls(plazaCamera, plazaRenderer.domElement);
+      plazaControls.enableDamping = true;
+      plazaControls.maxPolarAngle = Math.PI * 0.46;
+      plazaControls.minDistance = 6;
+      plazaControls.maxDistance = 20;
+
+      plazaScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 0.7);
+      sun.position.set(8, 14, 10);
+      plazaScene.add(sun);
+
+      // Organic Floating Clover-Grass & Earth-Mound Island Diorama
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0x7cb369, roughness: 0.75 });
+      const earthMat = new THREE.MeshStandardMaterial({ color: 0x9a633b, roughness: 0.85 });
+      const lobes = [
+        [0, 0, 4.4],
+        [-2.4, -1.6, 2.7],
+        [2.5, -1.5, 2.8],
+        [-2.2, 2.0, 2.6],
+        [2.3, 2.1, 2.7]
+      ];
+      lobes.forEach(([lx, lz, lr]) => {
+        const grassTop = new THREE.Mesh(new THREE.CylinderGeometry(lr, lr * 0.96, 0.35, 28), grassMat);
+        grassTop.position.set(lx, 0, lz);
+        plazaScene.add(grassTop);
+
+        const earthMound = new THREE.Mesh(new THREE.SphereGeometry(lr * 0.92, 20, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), earthMat);
+        earthMound.position.set(lx, -0.1, lz);
+        plazaScene.add(earthMound);
+      });
+
+      // Cozy Wooden Deck Lounge
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 0.08, 3.6),
+        new THREE.MeshStandardMaterial({ color: 0xd6b084, roughness: 0.7 })
+      );
+      deck.position.set(-1.1, 0.19, 0.2);
+      plazaScene.add(deck);
+
+      // SIXT Orange Sofa & Rug
+      const rug = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 0.02, 1.5),
+        new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.8 })
+      );
+      rug.position.set(-1.7, 0.24, 0.4);
+      plazaScene.add(rug);
+
+      const sofaBase = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 0.35, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0xff5f00, roughness: 0.5 })
+      );
+      sofaBase.position.set(-1.7, 0.41, -0.1);
+      plazaScene.add(sofaBase);
+
+      const sofaBack = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 0.45, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0xe05300, roughness: 0.5 })
+      );
+      sofaBack.position.set(-1.7, 0.7, -0.35);
+      plazaScene.add(sofaBack);
+
+      // AI Concierge Desk
+      const desk = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 0.45, 0.65),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+      );
+      desk.position.set(0.35, 0.45, -0.9);
+      plazaScene.add(desk);
+
+      // Stylized Cloud-Top Trees
+      [[-3.6, -2.2], [-2.1, -3.1], [3.5, 1.8]].forEach(([tx, tz]) => {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.1, 10), earthMat);
+        trunk.position.set(tx, 0.65, tz);
+        plazaScene.add(trunk);
+
+        const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.85, 16, 16), new THREE.MeshStandardMaterial({ color: 0x5c9432, roughness: 0.7 }));
+        canopy.position.set(tx, 1.45, tz);
+        plazaScene.add(canopy);
+      });
+
+      // Distant Floating Planets in Sky
+      const p1 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 20), new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.6 }));
+      p1.position.set(-8, 5.5, -14);
+      plazaScene.add(p1);
+
+      const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 20), new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.6 }));
+      p2.position.set(9, 4.8, -13);
+      plazaScene.add(p2);
+
+      // Showcase Vehicle on Right Side of Plaza
+      const isl = islandsData[idx];
+      plazaCarMesh = buildParametricCarMesh(isl.chassis, isl.color);
+      plazaCarMesh.scale.setScalar(1.35);
+      plazaCarMesh.position.set(2.4, 0.22, -0.3);
+      plazaCarMesh.rotation.y = -Math.PI * 0.25;
+      plazaScene.add(plazaCarMesh);
+
+      // Player Avatar
+      plazaPlayerMesh = buildAvatarMesh(state.avatar.suitColor);
+      plazaPlayerMesh.position.set(0.2, 0.24, 1.8);
+      plazaScene.add(plazaPlayerMesh);
+
+      // Destination Waypoint Ring
+      plazaWaypointRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.28, 0.4, 24),
+        new THREE.MeshBasicMaterial({ color: 0xff5f00, side: THREE.DoubleSide })
+      );
+      plazaWaypointRing.rotation.x = -Math.PI / 2;
+      plazaWaypointRing.position.set(0.2, 0.25, 1.8);
+      plazaWaypointRing.visible = false;
+      plazaScene.add(plazaWaypointRing);
+
+      // Place 3 Fellow Driver Avatars Around the Plaza
+      const featuredStories = driverStories.filter(s=>s.islandIdx===idx).slice(0,3);
+      const driverSpots = [
+        [-1.7, 0.24, 0.9],
+        [0.45, 0.24, -0.15],
+        [1.55, 0.24, 1.65]
+      ];
+
+      const bubblesLayer = document.getElementById('plaza-bubbles-layer');
+      bubblesLayer.innerHTML = '';
+
+      featuredStories.forEach((st, i) => {
+        const dMesh = buildAvatarMesh(st.suit,st.hat,st.hasJetpack);
+        const [dx, dy, dz] = driverSpots[i];
+        dMesh.position.set(dx, dy, dz);
+        dMesh.userData = { storyId: st.id };
+        plazaScene.add(dMesh);
+        plazaDriverMeshes.push({ mesh: dMesh, story: st });
+        plazaClickableDrivers.push(dMesh);
+
+        const bEl = document.createElement('div');
+        bEl.id = `plaza-bubble-${st.id}`;
+        bEl.className = 'plaza-speech-bubble';
+        bEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-0.5">
+            <span class="font-black text-[#FF5F00]">${htmlText(st.driver)}</span>
+            <span class="text-[9px] font-extrabold text-sky-600">Read</span>
+          </div>
+          <div class="text-[11px] font-medium">"${htmlText(st.quote)}"</div>
+        `;
+        bEl.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+          openPlazaCommentCard(st.id);
+          plazaTargetPos = new THREE.Vector3(dx, 0.24, dz + 0.85);
+        });
+        bubblesLayer.appendChild(bEl);
+      });
+
+      // Ground & Object Click Interaction
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      plazaRenderer.domElement.addEventListener('pointerdown', (e) => {
+        const rect = plazaRenderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, plazaCamera);
+
+        // Check if clicked a fellow driver avatar
+        const driverHits = raycaster.intersectObjects(plazaClickableDrivers, true);
+        if (driverHits.length > 0) {
+          let obj = driverHits[0].object;
+          while (obj && !obj.userData.storyId) obj = obj.parent;
+          if (obj && obj.userData.storyId) {
+            openPlazaCommentCard(obj.userData.storyId);
+            plazaTargetPos = new THREE.Vector3(obj.position.x, 0.24, obj.position.z + 0.85);
+            return;
+          }
+        }
+
+        // Check if clicked showcase car
+        const carHits = raycaster.intersectObject(plazaCarMesh, true);
+        if (carHits.length > 0) {
+          openCarInspectModal();
+          return;
+        }
+
+        // Walk to clicked ground point
+        const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.24);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(plane, hitPt)) {
+          const clampedX = Math.max(-3.8, Math.min(3.8, hitPt.x));
+          const clampedZ = Math.max(-3.2, Math.min(3.4, hitPt.z));
+          plazaTargetPos = new THREE.Vector3(clampedX, 0.24, clampedZ);
+          plazaWaypointRing.position.set(clampedX, 0.25, clampedZ);
+          plazaWaypointRing.visible = true;
+        }
+      });
+    }
+
+    function jumpPlazaAvatar() {
+      if (plazaJumpY <= 0.02) {
+        plazaJumpVel = 6.2;
+      }
+    }
+
+    async function openPlazaCommentCard(storyId) {
+      const story = driverStories.find(s => s.id === storyId);
+      if (!story) return;
+      state.activeCommentStoryId = story.id;
+      const isl = islandsData[story.islandIdx] || islandsData[state.activeIslandIndex];
+
+      document.getElementById('pcd-avatar-badge').textContent = story.driver.charAt(0).toUpperCase();
+      document.getElementById('pcd-avatar-badge').style.backgroundColor = story.suit;
+      document.getElementById('pcd-driver-name').textContent = story.driver;
+      document.getElementById('pcd-car-label').textContent = isl.carName;
+      document.getElementById('pcd-quote').textContent = `"${story.quote}"`;
+      document.getElementById('pcd-likes-count').textContent = story.likes;
+
+      const photoWrap = document.getElementById('pcd-photo-wrap');
+      const photoImg = document.getElementById('pcd-photo');
+      const voteButton=document.getElementById('pcd-likes-count').closest('button');
+      voteButton.disabled=story.mine;voteButton.setAttribute('aria-pressed',String(story.voted));
+      const matchButton=document.querySelector('#plaza-comment-drawer [onclick="matchActiveDriverTrip()"]');
+      matchButton.disabled=!story.trip_summary;
+      matchButton.title=story.trip_summary?'Use this driver’s shared plan':'This story has no attached trip plan.';
+      photoWrap.classList.add('hidden');
+      if(story.has_photo&&!story.photo) {
+        try{story.photo=(await originalApi('/social/stories/'+encodeURIComponent(story.id)+'/photo')).data_url;}
+        catch(error){showToast(error.message);}
+        if(state.activeCommentStoryId!==story.id||!state.isInPlaza3D)return;
+      }
+      if (story.photo) {
+        photoImg.src = story.photo;
+        photoWrap.classList.remove('hidden');
+      } else {
+        photoWrap.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.plaza-speech-bubble').forEach(el => el.classList.remove('active-driver'));
+      const activeBubble = document.getElementById(`plaza-bubble-${story.id}`);
+      if (activeBubble) activeBubble.classList.add('active-driver');
+
+      document.getElementById('plaza-comment-drawer').classList.remove('hidden');
+    }
+
+    function closePlazaCommentCard() {
+      state.activeCommentStoryId=null;
+      document.getElementById('plaza-comment-drawer').classList.add('hidden');
+      document.querySelectorAll('.plaza-speech-bubble').forEach(el => el.classList.remove('active-driver'));
+    }
+
+
+    async function upvoteActiveDriverComment() {
+      const story=driverStories.find(s=>s.id===state.activeCommentStoryId);
+      if(!story||story.mine||story.voting)return;
+      story.voting=true;
+      try{
+        const latest=await originalApi('/social/stories/'+encodeURIComponent(story.id)+'/vote',
+          {method:'PUT',body:{value:!story.voted}});
+        Object.assign(story,{voted:latest.voted,likes:latest.votes,votes:latest.votes});
+        if(state.activeCommentStoryId===story.id) document.getElementById('pcd-likes-count').textContent=story.likes;
+      }catch(error){showToast(error.message);}finally{story.voting=false;}
+    }
+    function triggerPlazaProximityAction() {
+      if (plazaProximityAction === 'car') {
+        openCarInspectModal();
+      } else {
+        openPlazaCommentCard(plazaProximityAction);
+      }
+    }
+
+    function closeCarInspectModal() {
+      document.getElementById('car-inspect-modal').classList.add('hidden');
+    }
+
+    // ==================== 5. MAIN ANIMATION LOOP ====================
+    let lastFrameTime = performance.now();
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (!state.isInPlaza3D) {
+        if (worldControls) worldControls.update();
+        if (globeRing1) globeRing1.rotation.z += 0.12 * dt;
+        if (globeRing2) globeRing2.rotation.z -= 0.08 * dt;
+
+        // Smooth Spherical Island-to-Island Jump
+        if (isGlobeJumping && playerGlobeMesh && jumpStartQuat instanceof THREE.Quaternion && jumpTargetQuat instanceof THREE.Quaternion) {
+          jumpProgress += dt * 1.45;
+          const t = Math.min(1, jumpProgress);
+          const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          const curQuat = jumpStartQuat.clone().slerp(jumpTargetQuat, eased).normalize();
+          if (curQuat && typeof curQuat.x === 'number') {
+            const upVec = new THREE.Vector3(0, 1, 0).applyQuaternion(curQuat).normalize();
+            const arcAltitude = Math.sin(Math.PI * t) * 2.8;
+            playerGlobeMesh.position.copy(upVec.multiplyScalar(GLOBE_RADIUS + 0.25 + arcAltitude));
+            playerGlobeMesh.quaternion.copy(curQuat);
+          }
+
+          if (t >= 1) {
+            isGlobeJumping = false;
+            if (pendingEnterIslandIdx !== null) {
+              const targetIdx = pendingEnterIslandIdx;
+              pendingEnterIslandIdx = null;
+              enterIslandPlaza3D(targetIdx);
+            }
+          }
+        }
+
+        updateGlobeSpeechBubbles();
+        if (worldRenderer && worldScene && worldCamera) {
+          worldRenderer.render(worldScene, worldCamera);
+        }
+      }
+
+      if (state.mode === 'rewards' && rewardsPreviewRenderer && rewardsPreviewScene && rewardsPreviewCamera && rewardsPreviewMesh) {
+        rewardsPreviewMesh.rotation.y += 1.1 * dt;
+        rewardsPreviewRenderer.render(rewardsPreviewScene, rewardsPreviewCamera);
+      }
+
+      if (state.mode === 'avatar' && avatarStudioRenderer && avatarStudioScene && avatarStudioCamera && avatarStudioMesh) {
+        if (avatarStudioControls) avatarStudioControls.update();
+        avatarStudioMesh.rotation.y += 0.9 * dt;
+        avatarStudioRenderer.render(avatarStudioScene, avatarStudioCamera);
+      }
+
+      if (state.isInPlaza3D) {
+        // 3D Cozy Island Plaza Loop
+        if (plazaControls) plazaControls.update();
+
+        if (plazaPlayerMesh) {
+          const moveSpeed = 3.6 * dt;
+          let dx = 0, dz = 0;
+          if (plazaKeys['KeyW'] || plazaKeys['ArrowUp']) dz -= 1;
+          if (plazaKeys['KeyS'] || plazaKeys['ArrowDown']) dz += 1;
+          if (plazaKeys['KeyA'] || plazaKeys['ArrowLeft']) dx -= 1;
+          if (plazaKeys['KeyD'] || plazaKeys['ArrowRight']) dx += 1;
+
+          if (dx !== 0 || dz !== 0) {
+            plazaTargetPos = null;
+            if (plazaWaypointRing) plazaWaypointRing.visible = false;
+            const len = Math.hypot(dx, dz);
+            plazaPlayerMesh.position.x = Math.max(-3.8, Math.min(3.8, plazaPlayerMesh.position.x + (dx / len) * moveSpeed));
+            plazaPlayerMesh.position.z = Math.max(-3.2, Math.min(3.4, plazaPlayerMesh.position.z + (dz / len) * moveSpeed));
+            plazaPlayerMesh.rotation.y = Math.atan2(dx, dz);
+          } else if (plazaTargetPos) {
+            const toTarget = plazaTargetPos.clone().sub(plazaPlayerMesh.position);
+            toTarget.y = 0;
+            const dist = toTarget.length();
+            if (dist > 0.08) {
+              toTarget.normalize();
+              plazaPlayerMesh.position.addScaledVector(toTarget, Math.min(dist, moveSpeed));
+              plazaPlayerMesh.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+            } else {
+              plazaTargetPos = null;
+              if (plazaWaypointRing) plazaWaypointRing.visible = false;
+            }
+          }
+
+          // Jump Physics
+          if (plazaJumpY > 0 || plazaJumpVel > 0) {
+            plazaJumpY += plazaJumpVel * dt;
+            plazaJumpVel -= 18 * dt;
+            if (plazaJumpY <= 0) {
+              plazaJumpY = 0;
+              plazaJumpVel = 0;
+            }
+          }
+          plazaPlayerMesh.position.y = 0.24 + plazaJumpY;
+
+          // Update Proximity Action Pill
+          const carDist = plazaCarMesh ? plazaPlayerMesh.position.distanceTo(plazaCarMesh.position) : 99;
+          let nearestDriver = null, nearestDist = 99;
+          plazaDriverMeshes.forEach(d => {
+            const dist = plazaPlayerMesh.position.distanceTo(d.mesh.position);
+            if (dist < nearestDist) {
+              nearestDist = dist;
+              nearestDriver = d;
+            }
+          });
+
+          const proxText = document.getElementById('plaza-proximity-text');
+          const proxBtn = document.getElementById('plaza-proximity-btn');
+          if (nearestDriver && nearestDist < 1.65) {
+            plazaProximityAction = nearestDriver.story.id;
+            if (proxText) proxText.textContent = `Near ${nearestDriver.story.driver} — "${nearestDriver.story.quote.slice(0, 42)}..."`;
+            if (proxBtn) proxBtn.textContent = `Read ${nearestDriver.story.driver}`;
+          } else if (carDist < 2.4) {
+            plazaProximityAction = 'car';
+            if (proxText) proxText.textContent = `Explore rentals for ${islandsData[state.activeIslandIndex].name}`;
+            if (proxBtn) proxBtn.textContent = '3D & Photo';
+          } else {
+            plazaProximityAction = 'car';
+            if (proxText) proxText.textContent = 'Click any driver avatar or speech bubble to view their review';
+            if (proxBtn) proxBtn.textContent = 'Inspect Car';
+          }
+        }
+
+        // Update Floating 3D Plaza Speech Bubbles
+        if (plazaCamera && plazaRenderer) {
+          const pw = plazaRenderer.domElement.clientWidth;
+          const ph = plazaRenderer.domElement.clientHeight;
+          plazaDriverMeshes.forEach(({ mesh, story }) => {
+            const bEl = document.getElementById(`plaza-bubble-${story.id}`);
+            if (!bEl) return;
+            const headPos = mesh.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+            const proj = headPos.project(plazaCamera);
+            bEl.style.left = `${(proj.x * 0.5 + 0.5) * pw}px`;
+            bEl.style.top = `${(-proj.y * 0.5 + 0.5) * ph}px`;
+          });
+        }
+
+        if (plazaRenderer && plazaScene && plazaCamera) {
+          plazaRenderer.render(plazaScene, plazaCamera);
+        }
+      }
+    }
+
+    // ==================== 6. FLEET DOCK, MISSIONS & REWARDS ====================
+    function renderIslandCardsStrip() {
+      const strip = document.getElementById('island-cards-strip');
+      if (!strip) return;
+      strip.innerHTML = visibleIndices().map(([isl, idx]) => {
+        const isActive = idx === state.activeIslandIndex;
+        return `
+          <button onclick="jumpToIslandAndEnterPlaza(${idx})" class="text-left p-2 rounded-xl border transition-all flex flex-col justify-between ${isActive ? 'bg-[#FF5F00]/12 border-[#FF5F00] shadow-sm' : 'theme-card hover:border-[#FF5F00]'}">
+            <div class="flex items-center justify-between gap-1 mb-0.5">
+              <span class="text-sm">${isl.icon}</span>
+              <span class="text-[9px] font-black text-[#FF5F00]">${htmlText(isl.code)}</span>
+            </div>
+            <div class="text-[10px] font-extrabold truncate">${htmlText(isl.shortName)}</div>
+            <div class="text-[9px] opacity-65 truncate">${htmlText(isl.description)}</div>
+          </button>
+        `;
+      }).join('');
+
+      if(!islandsData.length)strip.textContent='No destinations are available yet.';
+      if(islandsData.length>10){
+        const controls=document.createElement('div');controls.className='col-span-full flex gap-2 items-center justify-end text-xs';
+        const previous=document.createElement('button'),next=document.createElement('button');
+        previous.textContent='‹ Previous';next.textContent='Next ›';
+        previous.disabled=islandPage===0;next.disabled=(islandPage+1)*10>=islandsData.length;
+        previous.onclick=()=>changeIslandPage(islandPage-1);next.onclick=()=>changeIslandPage(islandPage+1);
+        controls.append(previous,document.createTextNode((islandPage+1)+' / '+Math.ceil(islandsData.length/10)),next);
+        strip.append(controls);
+      }
+    }
+
+    function closeAiBookingModal() {
+      document.getElementById('ai-booking-modal').classList.add('hidden');
+    }
+
+    function closePhotoPostModal() {
+      document.getElementById('photo-post-modal').classList.add('hidden');
+    }
+
+    function setAvatarSuit(hex) {
+      const suit=Object.keys(originalColors).find(name=>originalColors[name].toLowerCase()===String(hex).toLowerCase());
+      if(!suit)return;
+      if(suit==='purple'&&!state.social?.gear.some(g=>g.slot==='suit'&&g.value===suit&&g.owned)){
+        showToast('Unlock this suit in the gear shop.');return;
+      }
+      state.avatar.suitColor = hex;
+      document.getElementById('header-avatar-dot').style.backgroundColor = hex;
+      initAvatarStudioPreview();
+    }
+
+    function setAvatarHat(hat) {
+      if(!['cap','none'].includes(hat)&&!state.social?.gear.some(g=>g.slot==='hat'&&g.value===hat&&g.owned)){
+        showToast('Unlock this headgear in the gear shop.');return;
+      }
+      state.avatar.hat = hat;
+      initAvatarStudioPreview();
+      showToast(`Selected headgear: ${hat.toUpperCase()}`);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    // Keyboard & Resize Listeners
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      plazaKeys[e.code] = true;
+      if (e.code === 'Space' && state.isInPlaza3D) {
+        e.preventDefault();
+        jumpPlazaAvatar();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      plazaKeys[e.code] = false;
+    });
+
+    window.addEventListener('resize', () => {
+      if (worldRenderer && worldCamera) {
+        const c = document.getElementById('world-canvas-container');
+        if (c && c.clientWidth > 0) {
+          worldCamera.aspect = c.clientWidth / c.clientHeight;
+          worldCamera.updateProjectionMatrix();
+          worldRenderer.setSize(c.clientWidth, c.clientHeight);
+        }
+      }
+      if (plazaRenderer && plazaCamera && state.isInPlaza3D) {
+        const pc = document.getElementById('island-3d-container');
+        if (pc && pc.clientWidth > 0) {
+          plazaCamera.aspect = pc.clientWidth / pc.clientHeight;
+          plazaCamera.updateProjectionMatrix();
+          plazaRenderer.setSize(pc.clientWidth, pc.clientHeight);
+        }
+      }
+    });
+
+
+    window.onload=async function () {
+      try{
+        await window.OriginalAPI.ensureAuth();
+        const [places,history]=await Promise.all([
+          originalApi('/destinations?limit=100'),originalApi('/bookings?limit=100'),refreshOriginalSocial()
+        ]);
+        for(let batch=places;batch.length===100;) {
+          batch=await originalApi('/destinations?limit=100&offset='+places.length);
+          places.push(...batch);
+        }
+        islandsData.push(...places.map(d=>({...d,shortName:d.name,code:d.country,icon:'📍',
+          chassis:'sedan',color:'#FF5F00',carName:d.name,position:null})));
+        state.bookingHistory=history;
+        await refreshOriginalStories();
+        document.querySelector('header p')?.replaceChildren(
+          document.createTextNode(islandsData.length+' destination islands • 3D World & Cozy Island Plaza'));
+        const subtitle=document.querySelector('#view-avatar h2 + p');
+        if(subtitle)subtitle.textContent='Your avatar travels across destination islands on the globe and inside the 3D Island Plaza.';
+        renderIslandCardsStrip();
+        await renderRewardsAndHistory();
+        try{
+          initWorldScene();setWorldTheme('bright');animate();
+        }catch(graphicsError){
+          console.warn('3D rendering unavailable.',graphicsError.message);
+          showToast('3D graphics unavailable. Use the destination dock and AI Book to plan your trip.');
+        }
+        document.body.dataset.ready='true';
+        document.documentElement.style.visibility='';
+      }catch(error){
+        if(window.OriginalAPI?.redirecting)return;
+        const message=document.createElement('span');
+        message.textContent=error.message||'Unable to load your account.';
+        const strip=document.getElementById('toast-box');strip.style.visibility='visible';
+        strip.classList.remove('hidden');strip.setAttribute('role','alert');strip.replaceChildren(message);
+        const retry=document.createElement('button');
+        retry.type='button';retry.className='ml-3 underline';retry.textContent='Retry connection';
+        retry.onclick=()=>location.reload();strip.append(retry);
+      }
+    };
+</script><script src="/assets/original-actions.js"></script>
+<script src="/assets/adventure-engine.js?v=2"></script><script src="/assets/adventure-match.js?v=2"></script>
+</body>
+</html>
